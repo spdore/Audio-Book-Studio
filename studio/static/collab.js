@@ -68,7 +68,7 @@
  }
  function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render();});}
  async function runRole(){
-  if(writing||busy.get(project))throw Error('请等待当前任务结束。');if(!config.writing)throw Error('尚未配置写作模型。请在本机设置 STORY_BASE_URL 和 STORY_MODEL；不会自动调用付费服务。');
+  if(writing||busy.get(project))throw Error('请等待当前任务结束。');if(!config.writing)throw Error('尚未配置写作模型。请点击顶栏「模型设置」；不会自动调用付费服务。');
   const k=selected,c=context(),owner=project;if(!(c.synopsis||c.outline||c.draft))throw Error('请先填写创作目标，或导入章节、粘贴草稿。');
   if(c.synopsis.length>30000||c.outline.length>100000||c.draft.length>100000)throw Error('所选文稿过长，请先拆分章节或缩短输入。');
   const hasOutput=!!getState(owner).outputs[k];

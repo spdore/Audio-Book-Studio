@@ -166,13 +166,15 @@ def run():
                     snap(f"0{i}-{t}-mobile.png")
                 # Reopen persisted project, then create a new project and run entire chain.
                 page.reload()
-                expect(loc("#job-list a")).to_have_count(2)
+                expect(loc("#job-list a")).to_have_count(1)  # standalone WAV only
+                expect(loc("#job-list a")).to_have_text("下载 WAV")
                 tab("cast"); expect(loc(".segment select").nth(1)).to_have_value("flite:awb")
                 loc("#new-project").click();tab("writer")
                 loc("#premise").fill("An English short story at the lighthouse.")
                 loc("#write-book").click()
                 expect(loc("#pane-cast")).to_be_visible(timeout=12000)
-                expect(loc("#job-list a")).to_have_count(3,timeout=60000)
+                expect(loc("#job-list a")).to_have_count(1,timeout=60000)  # new project only
+                expect(loc("#job-list a")).to_have_text("下载 M4B")
                 assert not errors,errors
                 desk.close();browser.close()
         finally:

@@ -19,7 +19,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import job_history
 from . import audio, story, sound
+from .settings import WritingSettings
 
 MAX_BODY = 36 * 1024 * 1024
 STATIC = Path(__file__).with_name("static")
@@ -84,6 +86,7 @@ class Studio:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="render")
         self.cancelled = {}
         self.running = set()
+        self.writing_settings = WritingSettings(self.data)
         self.tts = {"provider": os.getenv("AUDIOBOOK_TTS_PROVIDER", "auto")}
 
     def filename(self, kind, item):
@@ -227,9 +230,9 @@ class Studio:
     def job(self, key):
         with self.lock:
             obj = json.loads(self.filename("jobs", key).read_text(encoding="utf-8"))
-            if key not in self.running and obj["status"] in ("queued", "running"):
-                obj.update(status="failed", error="上次运行已中断。重新生成会复用已完成的配音。")
-            return obj
+            if obj["id"] != key:
+                raise ValueError("任务记录与编号不匹配。")
+            return job_history.decorate(obj, self.data, key in self.running)
 
     def update(self, key, **changes):
         with self.lock:
@@ -246,7 +249,13 @@ class Studio:
                 return {**obj, "status": "running"}
             return obj
 
-    def schedule(self, title, fmt, chapters, *, imported=False, beds=()):
+    def hide_job(self, key):
+        with self.lock:
+            if self.job(key)["status"] in ("queued", "running"):
+                raise ValueError("请先取消或完成任务。")
+            return self.update(key, hidden=True)
+
+    def schedule(self, title, fmt, chapters, *, imported=False, beds=(), project_id=None, job_title=None):
         if not isinstance(fmt, str) or fmt.lower() not in ("m4b", "wav", "mp3"):
             raise ValueError("请选择 M4B、WAV 或 MP3。")
         fmt = fmt.lower()
@@ -261,6 +270,8 @@ class Studio:
             self.cancelled[key] = signal
             self.running.add(key)
             obj = {"id": key, "status": "queued", "done": 0, "total": total, "error": "", "url": ""}
+            obj.update(project_id=project_id, scope="project" if project_id else "standalone",
+                       title=job_title or title, format=fmt, created_at=datetime.now(timezone.utc).isoformat())
             atomic_json(self.filename("jobs", key), obj)
             self.pool.submit(self.run, key, signal, title, fmt, chapters, imported, beds)
         return obj
@@ -329,7 +340,9 @@ class Studio:
                         raise ValueError("单章片段过多。")
             if parts:
                 chapters.append((chapter["title"], parts))
-        return self.schedule(project["title"], obj.get("format", "m4b"), chapters, beds=beds)
+        label = chapters[0][0] + " · 章节混音" if requested and chapters else project["title"]
+        return self.schedule(project["title"], obj.get("format", "m4b"), chapters, beds=beds,
+                             project_id=project["id"], job_title=label)
 
     def assemble(self, obj):
         title = string(obj.get("title", "有声书"), 300, "标题")
@@ -420,6 +433,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/projects":
                 return self.json({"projects": s.projects()})
+            collection = re.fullmatch(r"/api/projects/([a-f0-9]{32})/jobs", path)
+            if collection:
+                return self.json({"jobs": job_history.list_jobs(s, "project", collection[1])})
+            independent = re.fullmatch(r"/api/job-history/(standalone|legacy)", path)
+            if independent:
+                return self.json({"jobs": job_history.list_jobs(s, independent[1])})
             history = re.fullmatch(r"/api/projects/([a-f0-9]{32})/history", path)
             if history:
                 return self.json({"history": s.history(history[1])})
@@ -429,8 +448,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"job": s.job(path.rsplit("/", 1)[-1])})
             if path == "/api/voices":
                 return self.json({"voices": audio.voices(s.tts)})
+            if path == "/api/settings/writing":
+                return self.json(s.writing_settings.view())
             if path == "/api/config":
-                return self.json({"version": "1.1.0", "tts": s.tts["provider"], "writing": bool(os.getenv("STORY_BASE_URL") and os.getenv("STORY_MODEL")), "ffmpeg": bool(shutil.which("ffmpeg"))})
+                return self.json({"version": "1.1.0", "tts": s.tts["provider"], "writing": s.writing_settings.view()["ready"], "ffmpeg": bool(shutil.which("ffmpeg"))})
             match = re.fullmatch(r"/media/(cache|exports)/([a-f0-9]{32,64}\.(?:m4b|wav|mp3))", path)
             if match:
                 return self.file(s.data / match[1] / match[2], download=match[1] == "exports")
@@ -459,6 +480,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("请求格式无效。")
             s = self.server.studio
             path = urlsplit(self.path).path
+            if path in {"/api/settings/writing", "/api/settings/writing/test"}:
+                origin = self.headers.get("Origin", "").lower()
+                if (origin != "http://" + self.headers.get("Host", "").lower()
+                        or self.headers.get("X-Studio-Settings") != "1"):
+                    return self.json({"error":"请从本机工作台的模型设置操作。"}, 403)
+                if path.endswith("/test"):
+                    if obj:
+                        raise ValueError("连接测试不接受自定义文字。")
+                    return self.json(s.writing_settings.test())
+                return self.json(s.writing_settings.save(obj))
             if path == "/api/import":
                 return self.json({"text": story.import_book(string(obj.get("filename", ""), 500, "文件名"), decoded(obj))})
             if path == "/api/split":
@@ -471,11 +502,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/restore":
                 return self.json({"project": s.restore(obj.get("project_id"), obj.get("revision_id"))})
             if path == "/api/cast":
-                return self.json(story.suggest_cast(obj.get("chapters"), {}))
+                return self.json(story.suggest_cast(obj.get("chapters"), s.writing_settings.current()))
             if path == "/api/write":
                 if "synopsis" not in obj and "premise" in obj:
                     obj["synopsis"] = obj.pop("premise")
-                return self.json(story.write_story(obj, {}))
+                return self.json(story.write_story(obj, s.writing_settings.current()))
             if path == "/api/preview":
                 text = string(obj.get("text", ""), 800, "试听文本", required=True)
                 voice = string(obj.get("voice") or "default", 150, "声线")
@@ -491,6 +522,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"clip": s.upload(obj)})
             if path == "/api/assemble":
                 return self.json({"job": s.assemble(obj)})
+            hide = re.fullmatch(r"/api/jobs/([a-f0-9]{32})/hide", path)
+            if hide:
+                return self.json({"job": s.hide_job(hide[1])})
             match = re.fullmatch(r"/api/jobs/([a-f0-9]{32})/cancel", path)
             if match:
                 return self.json({"job": s.cancel(match[1])})

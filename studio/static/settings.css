@@ -1,0 +1,12 @@
+#model-settings{width:min(500px,calc(100vw - 24px));padding:22px;box-sizing:border-box}
+#model-settings h2{font-size:20px;margin:0}
+#model-settings .model-intro,#model-settings .model-disclosure{font-size:13px;line-height:1.55;color:var(--muted,#526074);margin:8px 0}
+#model-settings .model-field{display:block;font-weight:600;font-size:13px;margin:13px 0 4px}
+#model-settings input{width:100%;max-width:100%;box-sizing:border-box;min-height:38px;font:inherit}
+#model-settings .model-disclosure{background:var(--bg,#f4f6f9);padding:10px;border-radius:7px;overflow-wrap:anywhere}
+#model-status{font-size:13px;margin:8px 0;min-height:1.4em}
+#model-settings .model-error{color:#a02b24}
+#model-settings .model-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#model-reset{margin-right:auto}
+#open-model-settings svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.6}
+@media(max-width:850px){#open-model-settings span{display:none}}

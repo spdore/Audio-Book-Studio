@@ -284,7 +284,13 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _endpoint(base_url: str) -> str:
-    url = urllib.parse.urlsplit(base_url.strip())
+    if not isinstance(base_url, str) or any(ord(x) <= 32 or ord(x) == 127 for x in base_url.strip()) or "\\" in base_url:
+        raise ValueError("写作服务地址无效。")
+    try:
+        url = urllib.parse.urlsplit(base_url.strip())
+        url.port  # validate numeric port and range before constructing a request
+    except ValueError:
+        raise ValueError("写作服务地址无效。") from None
     if (not url.hostname or url.username is not None or url.password is not None
             or url.query or url.fragment):
         raise ValueError("STORY_BASE_URL 应为无凭据或查询参数的服务地址。")
@@ -297,15 +303,22 @@ def _endpoint(base_url: str) -> str:
     return urllib.parse.urlunsplit((url.scheme, url.netloc, path, "", ""))
 
 
-def _complete(endpoint, key, model, messages, timeout):
+def _complete(endpoint, key, model, messages, timeout, *, max_tokens=None):
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
-    data = json.dumps({"model": model, "messages": messages, "stream": False},
-                      ensure_ascii=False).encode("utf-8")
+    payload = {"model": model, "messages": messages, "stream": False}
+    if max_tokens is not None:
+        payload["max_tokens"] = max_tokens
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(endpoint, data=data, headers=headers, method="POST")
+    # A loopback provider is local even when the shell exports HTTP_PROXY. Remote
+    # HTTPS retains the operator's configured proxy; redirects never replay keys.
+    handlers = [_NoRedirect()]
+    if urllib.parse.urlsplit(endpoint).hostname in {"localhost", "127.0.0.1", "::1"}:
+        handlers.append(urllib.request.ProxyHandler({}))
     try:
-        with urllib.request.build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
+        with urllib.request.build_opener(*handlers).open(req, timeout=timeout) as response:
             body = response.read(4 * 1024 * 1024 + 1)
     except urllib.error.HTTPError as err:
         err.close()
@@ -342,8 +355,8 @@ _TASK = {
 
 
 def _provider(config):
-    endpoint = config.get("base_url") or os.getenv("STORY_BASE_URL")
-    key = config.get("api_key") or os.getenv("STORY_API_KEY", "")
+    endpoint = config.get("base_url", os.getenv("STORY_BASE_URL"))
+    key = config.get("api_key", "" if "base_url" in config else os.getenv("STORY_API_KEY", ""))
     if not endpoint:
         raise ValueError("尚未配置写作服务：请设置 STORY_BASE_URL 和 STORY_MODEL，或使用本地兼容服务。")
     endpoint = _endpoint(endpoint)
@@ -379,7 +392,7 @@ def _specialist(payload, config):
             context[label] = value.strip()
     if not any(k in context for k in ("故事设定", "章节大纲", "选中文稿")):
         raise ValueError("请先填写创作目标、导入章节或提供草稿。")
-    model = payload.get("model") or config.get("model") or os.getenv("STORY_MODEL")
+    model = payload.get("model") or config.get("model", os.getenv("STORY_MODEL"))
     if not isinstance(model, str) or not model.strip() or len(model) > 200:
         raise ValueError("请指定有效模型或配置 STORY_MODEL。")
     endpoint, key = _provider(config)
@@ -438,7 +451,7 @@ def write_story(payload: dict, config: dict | None = None) -> dict:
         raise ValueError("修订需要提供审稿意见。")
 
     endpoint, key = _provider(config)
-    default_model = config.get("model") or os.getenv("STORY_MODEL") or ""
+    default_model = config.get("model", os.getenv("STORY_MODEL")) or ""
     mapping = {}
     for src in (config.get("models", {}), payload.get("models", {})):
         if not isinstance(src, dict):
@@ -576,8 +589,8 @@ def suggest_cast(chapters: list[dict], config: dict | None = None) -> dict:
         raise ValueError("标注上下文超过限制，请分章或选取较小段落范围。")
     config = config or {}
     endpoint, key = _provider(config)
-    model = ((config.get("models") or {}).get("cast") or os.getenv("STORY_CAST_MODEL")
-             or config.get("model") or os.getenv("STORY_MODEL"))
+    model = ((config.get("models") or {}).get("cast") or ("base_url" not in config and os.getenv("STORY_CAST_MODEL"))
+             or config.get("model", os.getenv("STORY_MODEL")))
     if not isinstance(model, str) or not model.strip() or len(model) > 200:
         raise ValueError("请先配置 STORY_MODEL 或 STORY_CAST_MODEL。")
     output = _complete(endpoint, key, model.strip(), [

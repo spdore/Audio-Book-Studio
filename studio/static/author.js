@@ -140,8 +140,8 @@
     const b=node('button','','author-tool');b.type='button';b.setAttribute('aria-haspopup','dialog');const ico=document.createElementNS(svgNS,'svg');ico.setAttribute('viewBox','0 0 24 24');ico.setAttribute('aria-hidden','true');const p=document.createElementNS(svgNS,'path');p.setAttribute('d',task[4]);ico.append(p);
     const label=node('span');label.append(node('b',task[0]),node('small',task[1]));b.append(ico,label,node('i','›'));b.onclick=()=>{
       active=task;basis=null;result='';serial++;g('author-result-title').textContent=task[0];g('author-instructions').value=task[3];
-      const s=scope();g('author-result-info').textContent='范围：'+(s?s.title:'全文')+'。仅在点击下方按钮后，将本段正文与要求发送至已配置的模型；服务商可能收费。';g('author-result-state').textContent=!snapshot.trim()?'请先写入或导入正文。':config.writing?'结果在此预览，不会自动改稿。':'当前未配置写作模型。可继续本地写作；如需 AI，请配置 STORY_BASE_URL 和 STORY_MODEL 后重启服务。';
-      g('author-result').hidden=g('author-apply').hidden=g('author-take').hidden=true;g('author-generate').disabled=!snapshot.trim()||!config.writing;dialog.showModal();
+      const s=scope();g('author-result-info').textContent='范围：'+(s?s.title:'全文')+'。仅在点击下方按钮后，将本段正文与要求发送至已配置的模型；服务商可能收费。';g('author-result-state').textContent=!snapshot.trim()?'请先写入或导入正文。':config.writing?'结果在此预览，不会自动改稿。':'当前未配置写作模型。可继续本地写作；如需 AI，请点击下方「配置写作模型」。';
+      g('author-result').hidden=g('author-apply').hidden=g('author-take').hidden=true;g('author-generate').disabled=!snapshot.trim()||!config.writing;g('author-model-link').hidden=!!config.writing;dialog.showModal();
     };g('author-cards').append(b);
   }
   g('author-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{serial++;});
