@@ -69,3 +69,4 @@
 .author-start strong{display:block;font-size:.94rem;color:#22497d}.author-start p{font-size:.84rem;color:#4b5d75;margin-top:2px}
 .author-start-actions{display:flex;gap:6px;flex-wrap:wrap;flex:none}.author-start-actions button{white-space:nowrap}
 @media(max-width:610px){.author-start{align-items:flex-start;flex-direction:column;padding:10px 12px}.author-start-actions{flex:none}}
+.author-pane .author-start-actions .primary{color:#fff}
