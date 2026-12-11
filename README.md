@@ -54,6 +54,25 @@ python3 -m studio
 
 打开 <http://127.0.0.1:8765>。Windows 通常使用 `py -3 -m studio`。服务仅监听本机；关闭终端即可关闭。默认工作数据在用户目录的 `.audiobook-studio`，可以通过 `--data` 指定其他位置。当前以本地浏览器作为界面，不是签名的原生安装包。
 
+### 推荐中文配音：Qwen3-TTS 0.6B
+
+[Qwen3-TTS 0.6B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) 支持 Serena、Vivian、Dylan 三套本地声线。首次安装依赖并下载权重后，合成不联网，不需要 API 密钥；不包含写作模型。模型与语音解码器共约 2.5 GB，不随仓库分发。
+
+以下是在 Linux 或 macOS 上的配置方式。Qwen3 测试环境使用 Python 3.12；Linux CPU 环境建议先安装 CPU 版 PyTorch 和 TorchAudio，避免下载 CUDA 依赖（见 [PyTorch 安装选择器](https://pytorch.org/get-started/locally/)）。
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install '.[qwen3]'
+export AUDIOBOOK_QWEN3_MODEL_DIR="$HOME/.audiobook-studio/models/qwen3-tts-0.6b-customvoice"
+hf download Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice \
+  --revision 85e237c12c027371202489a0ec509ded67b5e4b5 \
+  --local-dir "$AUDIOBOOK_QWEN3_MODEL_DIR"
+AUDIOBOOK_TTS_PROVIDER=qwen3 python -m studio
+```
+
+启动后在「音频工作台 → 声音角色库」选音色。旁白默认 Serena。旧工程如果指定了其他引擎的声线，需要换成 Qwen3 声线，或用 `auto` 保留旧声线；模型目录已配置时，`auto` 会让未指定声线的中文优先使用 Qwen3。只装订录音不用安装模型。
+
 ## 使用
 
 - **创作**：分别运行大纲、写作、审稿、修订，也可以依次执行；可给各阶段指定不同模型。七个专项角色可单独运行，也可选组并行（同一组最多同时运行两项，运行前显示调用次数）。事实核验只对照提供的资料，不会自行联网。
@@ -71,10 +90,10 @@ python3 -m studio
 | 目的 | 环境变量 |
 | --- | --- |
 | 创作兼容服务（不用界面配置时） | `STORY_BASE_URL`（一般止于 `/v1`）、`STORY_MODEL`、`STORY_API_KEY`（服务需要时） |
-| 语音后端 | `AUDIOBOOK_TTS_PROVIDER`（`auto`、`espeak`、`say`、`flite`、`openai`） |
+| 语音后端 | `AUDIOBOOK_TTS_PROVIDER`（`auto`、`qwen3`、`espeak`、`say`、`flite`、`openai`） |
 | 外部 TTS | 将语音后端设为 `openai`，并配置 `AUDIOBOOK_TTS_BASE_URL`、`AUDIOBOOK_TTS_MODEL`、`AUDIOBOOK_TTS_API_KEY` |
 
-离线中文需要本机已安装支持中文的系统声线或 eSpeak 声线。OpenAI-compatible 接口也可以指向已运行的本地服务。云端付费服务和原生鲸汐 MLX 音频引擎不会随本版本自动启用。
+离线中文推荐 Qwen3-TTS；没有安装模型时，可使用系统已安装的中文声线。OpenAI-compatible 接口也可以指向已运行的本地服务。云端付费服务和原生鲸汐 MLX 音频引擎不会随本版本自动启用。
 
 ## 验证
 

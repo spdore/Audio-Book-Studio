@@ -451,7 +451,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/settings/writing":
                 return self.json(s.writing_settings.view())
             if path == "/api/config":
-                return self.json({"version": "1.1.0", "tts": s.tts["provider"], "writing": s.writing_settings.view()["ready"], "ffmpeg": bool(shutil.which("ffmpeg"))})
+                return self.json({"version": "1.1.0", "tts": s.tts["provider"], "qwen3_ready": s.tts["provider"] in ("auto", "qwen3") and audio.qwen3.ready(), "writing": s.writing_settings.view()["ready"], "ffmpeg": bool(shutil.which("ffmpeg"))})
             match = re.fullmatch(r"/media/(cache|exports)/([a-f0-9]{32,64}\.(?:m4b|wav|mp3))", path)
             if match:
                 return self.file(s.data / match[1] / match[2], download=match[1] == "exports")

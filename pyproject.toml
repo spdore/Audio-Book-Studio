@@ -11,6 +11,9 @@ readme = "README.md"
 license = {file = "LICENSE"}
 dependencies = []
 
+[project.optional-dependencies]
+qwen3 = ["qwen-tts==0.1.1"]
+
 [project.scripts]
 audiobook-studio = "studio.server:main"
 

@@ -27,7 +27,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from . import sound
+from . import qwen3, sound
 
 RATE = 24000
 WIDTH = 2
@@ -75,7 +75,7 @@ def _provider(config: dict[str, Any]) -> str:
     value = config.get("provider") or config.get("backend") or "auto"
     if value == "local":
         value = "auto"
-    if value not in ("auto", "espeak", "flite", "say", "openai"):
+    if value not in ("auto", "espeak", "flite", "say", "openai", "qwen3"):
         raise AudioError("Unsupported TTS provider")
     return value
 
@@ -135,6 +135,8 @@ def voices(config: dict | None = None) -> list[dict[str, str]]:
         rows = [v for v in _local_voices(shutil.which("espeak-ng") or shutil.which("espeak"),
                                          shutil.which("say"), shutil.which("ffmpeg"))
                 if provider == "auto" or v[3] == provider]
+    if provider in ("auto", "qwen3") and qwen3.ready():
+        rows[0:0] = [(f"qwen3:{v}", name, "zh-CN / en", "qwen3") for v, name in qwen3.VOICES.items()]
     return [dict(id=i, name=n, language=l, provider=p) for i,n,l,p in rows]
 
 
@@ -144,7 +146,7 @@ def _resolve_voice(voice: str, config: dict, text: str) -> tuple[str, str]:
         raise AudioError("Invalid voice ID")
     if ":" in voice:
         explicit, voice = voice.split(":", 1)
-        if explicit not in {"espeak", "say", "flite", "openai"}:
+        if explicit not in {"espeak", "say", "flite", "openai", "qwen3"}:
             raise AudioError("Unknown voice engine")
         if provider not in ("auto", explicit):
             raise AudioError("Voice does not match the selected provider")
@@ -154,10 +156,23 @@ def _resolve_voice(voice: str, config: dict, text: str) -> tuple[str, str]:
         provider = explicit
     if provider == "openai":
         return provider, "alloy" if voice in ("", "default") else voice
+    chinese = bool(re.search(r"[\u3400-\u9fff]", text))
+    if provider == "auto" and chinese and qwen3.configured() and voice in ("", "default", "auto"):
+        provider = "qwen3"
+    if provider == "qwen3":
+        try:
+            qwen3.fingerprint()
+        except qwen3.QwenError as exc:
+            raise AudioError(str(exc)) from exc
+        if not qwen3.ready():
+            raise AudioError("没有安装 Qwen3-TTS 运行库，请按 README 安装 qwen3 可选组件。")
+        chosen = "serena" if voice in ("", "default", "auto") else voice.lower()
+        if chosen not in qwen3.VOICES:
+            raise AudioError("请选择 Qwen3-TTS 声线：Serena、Vivian 或 Dylan。")
+        return provider, chosen
     rows = voices({"provider": provider})
     if not rows:
         raise AudioError("No offline speech engine available. Install eSpeak NG or FFmpeg with Flite, or configure a compatible speech API.")
-    chinese = bool(re.search(r"[\u3400-\u9fff]", text))
     if voice in ("", "default", "auto"):
         if chinese:
             matching = [r for r in rows if r["language"].lower().replace("_", "-").startswith(("zh", "cmn"))]
@@ -252,7 +267,11 @@ def synthesize(text: str, voice: str, cache_dir: Path, config: dict | None = Non
         raise AudioError("Speech speed must be between 0.5 and 2.0") from None
     if not math.isfinite(speed) or not .5 <= speed <= 2.0:
         raise AudioError("Speech speed must be between 0.5 and 2.0")
-    options = [_tts_endpoint(config) if provider == "openai" else None, config.get("voice_revision", "")]
+    try:
+        qwen_key = qwen3.fingerprint() if provider == "qwen3" else None
+    except qwen3.QwenError as exc:
+        raise AudioError(str(exc)) from exc
+    options = [_tts_endpoint(config) if provider == "openai" else qwen_key, config.get("voice_revision", "")]
     fx = sound.segment(config)
     gain = sound.number(config.get("gain",0),-120,6,"增益")
     filters = []
@@ -289,6 +308,13 @@ def synthesize(text: str, voice: str, cache_dir: Path, config: dict | None = Non
                 (tmp / "line.txt").write_text(text, encoding="utf-8")
                 _run([ff, "-v", "error", "-nostdin", "-threads", "1", "-f", "lavfi", "-i",
                       f"flite=textfile=line.txt:voice={chosen}", "-c:a", "pcm_s16le", "-fs", str(MAX_SYNTH_BYTES), str(raw)], cwd=tmp)
+                if speed != 1:
+                    post_filter = ["-af", f"atempo={speed}"]
+            elif provider == "qwen3":
+                try:
+                    qwen3.synthesize(text, chosen, raw, qwen_key)
+                except qwen3.QwenError as exc:
+                    raise AudioError(str(exc)) from exc
                 if speed != 1:
                     post_filter = ["-af", f"atempo={speed}"]
             else:
