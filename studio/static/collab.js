@@ -55,7 +55,7 @@
  }
  function stamp(c){let h=2166136261;for(const s of [c.synopsis,c.outline,c.draft,c.source,c.world,c.people]){for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h=Math.imul(h^65535,16777619);}return String(h>>>0);}
  function label(kind){return kind==='apply'?trUI('已采纳',"Applied"):kind==='result'?trUI('待审阅',"For review"):kind==='active'?trUI('运行中',"Running"):kind==='error'?trUI('未完成',"Incomplete"):kind==='queued'?trUI('已排队',"Queued"):trUI('待运行',"Ready");}
- function tone(kind){return {apply:'done',result:'review',active:'active',error:'error'}[kind]||'idle';}
+ function tone(kind){return {apply:'done',result:'review',active:'active',queued:'queued',error:'error'}[kind]||'idle';}
  function status(k){const out=getState().outputs[k],job=busy.get(project);return job?.key===k||job?.active?.has(k)?'active':job?.queued?.has(k)?'queued':out?(out.applied?'apply':'result'):'idle';}
  function badge(kind){const n=make('span',label(kind),'cw-tag cw-agent-tag');n.dataset.tone=tone(kind);return n;}
  function setView(v){view=v;['flow','files','settings'].forEach(x=>E('cw-'+x).hidden=v!==x);root.querySelectorAll('[data-cw-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cwView===v)));}
@@ -73,6 +73,8 @@
  teamLink.onclick=()=>{setView('flow');teamCard.scrollIntoView({block:'nearest'});E('cw-agents').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});};
  flowTitle.querySelector('h3').replaceChildren(icon('flow'),document.createTextNode(trUI('当前协作流程：章节创作',"Workflow: Chapter writing")));
  teamCard.querySelector('.cw-card-title>.cw-subtle').remove();
+ const workingStatus=make('p','','sr');workingStatus.setAttribute('role','status');workingStatus.setAttribute('aria-live','polite');workingStatus.setAttribute('aria-atomic','true');teamCard.append(workingStatus);
+ const pipeStatus=E('cw-pipe-state');pipeStatus.setAttribute('role','status');pipeStatus.setAttribute('aria-live','polite');
  const stageNet=make('div',undefined,'cw-network');E('cw-agents').before(stageNet);
  const wires=document.createElementNS('http://www.w3.org/2000/svg','svg');wires.classList.add('cw-wires');wires.setAttribute('aria-hidden','true');stageNet.append(wires,E('cw-agents'));
  function drawWires(){const box=stageNet.getBoundingClientRect();if(box.width<1||!matchMedia('(min-width:700px)').matches)return;
@@ -108,9 +110,39 @@
   if(root.hidden)return;if(lastProject!==project){lastProject=project;selected='character';setView('flow');setSide('details');}
   const d=getState(),c=context(),rec=d.outputs[selected],info=roles[selected],activity=busy.get(project);
   const stageToField={outline:'outline',outline_review:'outline',outline_revise:'outline',draft:'draft',review:'review',revise:'revision'};
-  let filled=0;for(const b of E('cw-pipeline').children){const field=b.dataset.cwField,has=!!value(field),current=activity?.type==='pipeline'&&stageToField[activity.key]===field;const n=b.lastChild;n.textContent=current?trUI('运行中',"Running"):has?trUI('已有内容',"Ready"):trUI('待输入',"Empty");n.dataset.tone=current?'active':has?'done':'idle';if(has)filled++;}
-  E('cw-pipe-state').textContent=activity?.type==='pipeline'?trUI('流程运行中',"Workflow running"):filled+trUI(' / 5 份文档'," / 5 documents");E('cw-pipe-state').dataset.tone=activity?.type==='pipeline'?'active':filled===5?'done':'idle';
-  for(const b of E('cw-agents').children){const k=b.dataset.cwRole;b.setAttribute('aria-pressed',String(k===selected));const title=b.querySelector('.cw-agent-title');title.replaceChildren(document.createTextNode(roles[k][0]),badge(status(k)));}
+  const pipeline=activity?.type==='pipeline', currentField=pipeline?stageToField[activity.key]:null;
+  const writeLabel=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+  let filled=0;
+  for(const b of E('cw-pipeline').children){
+    const field=b.dataset.cwField,has=!!value(field),current=currentField===field;
+    b.dataset.cwState=current?'active':'idle';
+    b.toggleAttribute('data-next-working',Boolean(currentField&&b.nextElementSibling?.dataset.cwField===currentField));
+    if(current)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    const n=b.lastChild;
+    writeLabel(n,current?trUI('运行中',"Running"):has?trUI('已有内容',"Ready"):trUI('待输入',"Empty"));
+    n.dataset.tone=current?'active':has?'done':'idle';if(has)filled++;
+  }
+  const n=activity?.chapter;
+  const chapter=Number.isSafeInteger(n)&&n>0?trUI(' · 第 '+n+' 章',' · Ch. '+n):'';
+  const stageName=stagesZh[activity?.key];
+  writeLabel(pipeStatus,pipeline?(stageName?trUI('运行中 · '+stageName,'Running · '+stagesEn[stageName])+chapter:trUI('流程运行中',"Workflow running")):filled+trUI(' / 5 份文档'," / 5 documents"));
+  pipeStatus.dataset.tone=pipeline?'active':filled===5?'done':'idle';
+  const working=[],waiting=[];
+  for(const b of E('cw-agents').children){
+    const k=b.dataset.cwRole, state=status(k);
+    b.setAttribute('aria-pressed',String(k===selected));
+    if(b.dataset.cwState!==state){
+      b.dataset.cwState=state;
+      const mark=badge(state);mark.id='cw-card-state-'+k;
+      b.setAttribute('aria-describedby',mark.id);
+      b.querySelector('.cw-agent-title').replaceChildren(document.createTextNode(roles[k][0]),mark);
+    }
+    if(state==='active')working.push(roles[k][0]);else if(state==='queued')waiting.push(roles[k][0]);
+  }
+  writeLabel(workingStatus,[
+    working.length?trUI('正在工作：',"Working: ")+working.join(trUI('、',', ')):'',
+    waiting.length?trUI('排队：',"Queued: ")+waiting.join(trUI('、',', ')):''
+  ].filter(Boolean).join(' · '));
   E('cw-role-name').textContent=info[0];E('cw-role-icon').replaceChildren(icon(info[1]));E('cw-role-state').textContent=label(status(selected));E('cw-role-state').dataset.tone=tone(status(selected));E('cw-role-desc').textContent=info[3];
   const ctx=E('cw-context');ctx.replaceChildren();for(const [name,text] of [[trUI('故事设定',"Story premise"),c.synopsis],[trUI('章节大纲',"Chapter outline"),c.outline],[c.sourceLabel,c.draft]]){const l=make('div',undefined,'cw-context-line');l.append(icon('files'),make('span',name,'cw-context-name'),make('span',text?text.length.toLocaleString()+trUI(' 字符'," characters"):trUI('未提供',"Not provided"),'cw-context-size'));ctx.append(l);}
   for(const [key,title] of [['world',trUI('世界观档案',"World notes")],['people',trUI('人物设定',"Character notes")]]){const text=project.library?.[key];if(typeof text!=='string'||!text.trim())continue;
@@ -194,6 +226,7 @@
  ['save-state','provider-state','feedback','segment-list'].forEach(id=>{if(E(id))new MutationObserver(schedule).observe(E(id),{subtree:true,characterData:true,childList:true});});
  window.absCollab={serialize,refresh:schedule,openRole(k){setTab('writer');render();choose(k);},isRunning(){return !!busy.get(project);},
  begin(owner,stage){busy.set(owner,{type:'pipeline',key:stage});schedule();},
+ progress(owner,stage,chapter){const run=busy.get(owner);if(run?.type!=='pipeline')return;run.key=stage;run.chapter=chapter;schedule();},
  returned(owner,response){if(owner!==project)return;for(const h of Array.isArray(response.history)?response.history:[]){add(owner,'result',(stagesZh[h.stage]||h.stage)+(h.chapter?' · 第 '+h.chapter+' 章':'')+' · '+(h.model||'默认模型'));}if(response.partial)add(owner,'error','流程中断：'+(stagesZh[response.failed_stage]||response.failed_stage||'未知步骤'));schedule();},
  failed(owner,stage){if(owner===project){add(owner,'error',(stagesZh[stage]||'完整流程')+'未完成。');changed();schedule();}},
  end(owner){if(busy.get(owner)?.type==='pipeline')busy.delete(owner);schedule();}};

@@ -66,7 +66,7 @@
 .cw-top .cw-views button{display:inline-flex;align-items:center;gap:4px}.cw-top .cw-views svg{width:16px;height:16px}
 .cw-heading .cw-brief{position:relative;margin:0}.cw-heading .cw-brief label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
 .cw-heading .cw-brief textarea{font:inherit;color:#68656c;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;resize:none;margin:0;width:100%;background:transparent;box-shadow:none;border:1px solid transparent;border-radius:5px;padding:1px 3px;min-height:24px;height:25px}
-.cw-heading .cw-brief textarea:hover{border-color:#dfdde2}.cw-heading .cw-brief textarea:focus{white-space:normal;overflow:auto;position:relative;min-height:50px;background:white;z-index:1}
+.cw-heading .cw-brief textarea:hover{border-color:#dfdde2}.cw-heading .cw-brief textarea:focus{white-space:normal;overflow:auto;position:relative;background:white;z-index:1}
 .cw .cw-flow-card .cw-runbar{margin:0;flex-wrap:nowrap;gap:4px}
 .cw .cw-flow-card .cw-runbar label{display:flex;align-items:center;white-space:nowrap;gap:1px;margin:0;font-size:10px}
 .cw .cw-flow-card .cw-runbar select,.cw .cw-flow-card .cw-runbar button{min-height:25px;padding:2px 5px;font-size:11px}
@@ -172,4 +172,29 @@
  .cw .cw-tuning>label{grid-template-columns:minmax(0,68px) minmax(0,1fr) max-content}
  .cw .cw-role-head{padding:6px;column-gap:5px}
  .cw .cw-role-head h3{font-size:16px}
+}
+
+/* In-flight hints do not move the layout or rely on animation alone. */
+.cw #cw-agents [data-cw-state=active], .cw .cw-step[data-cw-state=active] {
+  position:relative;
+  border-color:#4e8de0;
+  background:linear-gradient(125deg,#f7faff,#eaf2ff 75%);
+  box-shadow:inset 0 0 0 1px #afc8ed,0 2px 7px #3276be25;
+}
+.cw #cw-agents [data-cw-state=active]::before,.cw .cw-step[data-cw-state=active]::before{
+  content:"";position:absolute;pointer-events:none;bottom:0;left:12px;right:12px;height:2px;
+  border-radius:999px;background:linear-gradient(90deg,transparent,#246dd3,transparent) no-repeat;
+  background-size:58% 100%;opacity:.7;animation:cw-work-sweep 1.65s ease-in-out infinite alternate;
+}
+@keyframes cw-work-sweep{from{background-position:left;opacity:.48}to{background-position:right;opacity:1}}
+.cw #cw-agents .cw-agent-tag[data-tone=queued]{display:inline-flex;color:#625c65;background:#f0ecf0;border-color:#ded7df}
+.cw #cw-agents .cw-agent-tag[data-tone=active]{color:#174f9f;background:#deebff;border-color:#a8c5f0}
+.cw #cw-agents .cw-agent-tag[data-tone=active]::before{background:currentColor;border-color:currentColor}
+.cw .cw-flow-card #cw-pipe-state{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.cw .cw-step[data-next-working]::after{color:#3279d4;animation:cw-work-flow 1.25s linear infinite}
+@keyframes cw-work-flow{0%,100%{transform:translate(0,-50%);opacity:.55}50%{transform:translate(2px,-50%);opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .cw #cw-agents [data-cw-state=active]::before,.cw .cw-step[data-cw-state=active]::before,
+  .cw .cw-step[data-next-working]::after{animation:none!important}
+  .cw #cw-agents [data-cw-state=active]::before,.cw .cw-step[data-cw-state=active]::before{background-size:100% 100%;opacity:.7}
 }

@@ -11,4 +11,5 @@ for asset in studio/static/*.js; do node --check "$asset"; done
 "$PYTHON" artifacts/ui/verify_reference_layout.py
 "$PYTHON" artifacts/ui/verify_text_fit.py "$OUT/text-fit"
 "$PYTHON" artifacts/ui/verify_bilingual.py "$OUT/bilingual"
+"$PYTHON" artifacts/ui/verify_collab_motion.py "$OUT/collab-motion"
 "$PYTHON" artifacts/ui/verify_first_run.py "$OUT/first-run"

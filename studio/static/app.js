@@ -82,12 +82,45 @@ function addJob(info){studioJobHistory.added(info);}
 async function renderProject(){if(!project.chapters.some(c=>c.segments.some(s=>s.text.trim())))throw Error(coreText("请先添加一段朗读文本。","Add narration text first."));const owner=project,rev=epoch,fmt=$('render-format').value;const saved=await save();if(owner!==project||rev!==epoch)throw Error(coreText("等待保存时项目已变化，没有提交合成；请确认后重试。","Project changed while saving. No render was submitted. Review and retry."));const {job}=await api('/api/render',{project_id:saved.id,format:fmt});addJob(job,saved.title,fmt);}
 function renderMix(){const dest=$('recordings');clear(dest);if(!mix.length){dest.append(empty(coreText("暂无录音","No recordings yet")));return;}mix.forEach((c,i)=>{const r=el('article','','recording'),label=el('label',coreText("章节 ","Chapter ")+String(i+1).padStart(2,'0')),inp=el('input');inp.maxLength=200;inp.value=c.title;inp.addEventListener('input',()=>{c.title=inp.value;queueStash();});label.append(inp);r.append(label,el('p',c.names.join(' → '),'hint'));const actions=el('div','','actions'),up=btn(coreText("上移","Move up"),()=>{[mix[i-1],mix[i]]=[mix[i],mix[i-1]];renderMix();stash();},'mini'),down=btn(coreText("下移","Move down"),()=>{[mix[i+1],mix[i]]=[mix[i],mix[i+1]];renderMix();stash();},'mini');if(!i)up.disabled=true;if(i===mix.length-1)down.disabled=true;const ad=el('label',coreText("追加片段","Append audio"),'button file-button'),file=el('input');file.type='file';file.accept='audio/*,.opus,.m4b,.m4a,.flac';file.multiple=true;file.setAttribute('aria-label',coreText('追加到第 '+(i+1)+' 章','Append to chapter '+(i+1)));file.addEventListener('change',()=>{const a=Array.from(file.files);file.value='';run(()=>uploadAudio(a,c));});ad.append(file);actions.append(up,down,ad,btn(coreText("移除","Remove"),()=>{if(!confirm(coreText("从装订列表移除本章？不会删除原录音。","Remove this chapter from the assembly? The recordings will not be deleted.")))return;mix.splice(i,1);renderMix();stash();},'mini danger'));r.append(actions);dest.append(r);});}
 async function uploadAudio(files,existing=null){let done=0;for(const f of files){note(coreText('正在导入录音 '+(done+1)+' / '+files.length+'：','Importing audio '+(done+1)+' / '+files.length+': ')+f.name);const {clip}=await api('/api/audio-upload',{filename:f.name,data:await file64(f,26*1024*1024)});const id=typeof clip==='string'?clip:clip?.id;if(!id)throw Error(coreText("没有取得音频编号。","No audio ID was returned."));if(existing){existing.clips.push(id);existing.names.push(f.name);}else mix.push({title:f.name.replace(/\.[^.]+$/,''),clips:[id],names:[f.name]});done++;renderMix();stash();}note(coreText('已导入 '+done+' 个录音文件。','Imported '+units(done,'个文件','audio file')+'.'));}
+// Progress is emitted by the local server immediately before each real model call.
+async function observeWriting(req,owner){
+  if(req.stage!=='full')return api('/api/write',req);
+  const message=coreText("写作连接已中断，未自动重试。","Writing connection interrupted. It was not retried.");
+  let res;
+  try{res=await fetch('/api/write',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/x-ndjson','Accept-Language':window.studioLanguage||'zh-CN'},body:JSON.stringify(req)});}
+  catch{throw Error(message);}
+  if(!res.ok||!res.headers.get('Content-Type')?.startsWith('application/x-ndjson')){
+    const value=await res.json();
+    if(!res.ok||value.error&&!value.partial)throw Error(value.error||message);
+    return value;
+  }
+  const reader=res.body?.getReader();
+  if(!reader)throw Error(message);
+  const decoder=new TextDecoder();let pending='',value;
+  try{
+    for(;;){
+      let frame;try{frame=await reader.read();}catch{throw Error(message);}
+      if(frame.done)break;
+      pending+=decoder.decode(frame.value,{stream:true});
+      let newline;
+      while((newline=pending.indexOf('\n'))!==-1){
+        let event;try{event=JSON.parse(pending.slice(0,newline));}catch{throw Error(message);}
+        pending=pending.slice(newline+1);
+        if(event.type==='stage'&&Object.hasOwn(stageNames,event.stage))window.absCollab?.progress(owner,event.stage,event.chapter);
+        if(event.type==='error')throw Error(event.error||message);
+        if(event.type==='result')value=event.value;
+      }
+    }
+  }finally{reader.releaseLock();}
+  if(!value||pending)throw Error(message);
+  return value;
+}
 let writing=false;
 async function write(stage,finishBook=false){if(writing||window.absCollab?.isRunning())throw Error(coreText("另一个写作环节仍在运行。","Another writing step is running."));if(config.writing===false)throw Error(coreText("尚未配置写作模型。请点击顶栏「模型设置」。也可以直接导入现成小说。","No writing model configured. Open Model settings or import an existing manuscript."));const w=readWriter();
 if(stage==='full'&&!confirm(coreText("完整写作会调用你配置的模型 ","The full workflow will call your configured model ")+({short:6,medium:12,long:21}[w.length]||6)+coreText(" 次，并替换已有写作结果。"," times and replace existing writing results.")+(finishBook?coreText("完成后将用默认配音导出有声书。"," It will then export an audiobook using default voices."):'')+coreText(" 继续吗？"," Continue?")))return;
 if(finishBook&&(!canReplaceSource()||!confirmChapters()))return;
 writing=true;const oldProject=project;window.absCollab?.begin(oldProject,stage);const oldId=project.id;const oldPipeline=finishBook ? JSON.stringify([$('source-text').value, project.chapters]) : '';const req={stage,synopsis:w.premise,length:w.length,outline:w.outline,outline_review:w.outline_review,draft:w.draft,review:w.review,models:w.models};note(coreText("正在运行","Running ")+(stage==='full'?coreText("完整创作流程","full writing workflow"):stageNames[stage])+coreText("，请保持页面打开…",". Keep this page open…"));
-try{const a=await api('/api/write',req);window.absCollab?.returned(oldProject,a);if(project!==oldProject||project.id!==oldId){download(coreText("写作结果.json","writing-results.json"),JSON.stringify(a,null,2),'application/json');note(coreText("项目已切换；刚才的写作结果已单独导出，没有覆盖当前项目。","Project changed. The results were downloaded separately without changing the current project."));return;}
+try{const a=await observeWriting(req,oldProject);window.absCollab?.returned(oldProject,a);if(project!==oldProject||project.id!==oldId){download(coreText("写作结果.json","writing-results.json"),JSON.stringify(a,null,2),'application/json');note(coreText("项目已切换；刚才的写作结果已单独导出，没有覆盖当前项目。","Project changed. The results were downloaded separately without changing the current project."));return;}
 if(a.partial){for(const [field,val] of Object.entries({outline:a.outline,outline_review:a.outline_review,draft:a.draft,review:a.review,revision:a.revised})){if(val&&$(field).value===w[field])$(field).value=val;}changed();stash();note(coreText("创作流程未完成：","Writing stopped: ")+(a.error||a.failed_stage||coreText("服务中止","Service stopped"))+coreText("。已保留返回的成果，未继续配音；可从独立环节接着制作。",". Returned results were kept. No audio was generated. Resume from an individual step."),true);return;}const changes=stage==='full'?{outline:a.outline,outline_review:a.outline_review,draft:a.draft,review:a.review,revision:a.revised||a.text}:{[{revise:'revision',outline_revise:'outline'}[stage]||stage]:a.text};
 if(Object.keys(changes).some(k=>$(k).value!==w[k])&&!confirm(coreText("等待模型期间，你修改了输出字段。用新结果替换吗？取消将把结果另存为文件。","You edited the output while the model was running. Replace it with the new results? Cancel to download them separately."))){download(coreText("写作结果.json","writing-results.json"),JSON.stringify(a,null,2),'application/json');return;}
 for(const [k,v] of Object.entries(changes))if(typeof v==='string')$(k).value=v;changed();stash();note(coreText("写作结果已更新。可以编辑、保存项目，或继续下一步。","Writing results updated. Edit, save, or continue to the next step."));if(finishBook){if(JSON.stringify([$('source-text').value,project.chapters])!==oldPipeline&&!confirm(coreText("等待写作期间文稿或章节有修改。用新的修订稿替换并继续配音吗？取消会保留当前文稿和新的写作结果。","The manuscript or chapters changed. Replace them with the revised draft and continue to audio? Cancel to keep both."))){note(coreText("保留当前文稿；新的写作结果可在创作区继续编辑。","Your manuscript was kept. The new results are available in the writing room."));return;}$('source-text').value=$('revision').value||$('draft').value;if(await split(false,true)){setTab('cast');await renderProject();}}}

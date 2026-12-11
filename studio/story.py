@@ -403,7 +403,7 @@ def _specialist(payload, config):
     return {"stage":"specialist", "specialist":role, "text":result, "model":model.strip()}
 
 
-def write_story(payload: dict, config: dict | None = None) -> dict:
+def write_story(payload: dict, config: dict | None = None, *, on_stage=None) -> dict:
     """One explicit stage or a bounded multi-editor pipeline. No built-in API key.
 
     An existing draft can enter at review/revise without generating an outline.
@@ -478,6 +478,8 @@ def write_story(payload: dict, config: dict | None = None) -> dict:
                   "受众": audience, "创作要求": constraints, "既有设定": continuity,
                   **fields}
         context = json.dumps({k: v for k, v in prompt.items() if v}, ensure_ascii=False)
+        if on_stage is not None:
+            on_stage(role, fields.get("当前章节"))
         output = _complete(endpoint, key, role_models[role],
                            [{"role": "system", "content": _TASK[role] + " 按用户指定语言写作，未指定时用中文。"},
                             {"role": "user", "content": context}], timeout)

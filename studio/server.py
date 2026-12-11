@@ -366,7 +366,8 @@ class Handler(BaseHTTPRequestHandler):
     def finish_response(self, status, size, kind, extra=()):
         self.send_response(status)
         self.send_header("Content-Type", kind)
-        self.send_header("Content-Length", str(size))
+        if size is not None:
+            self.send_header("Content-Length", str(size))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -382,6 +383,32 @@ class Handler(BaseHTTPRequestHandler):
         self.finish_response(status, len(data), "application/json; charset=utf-8",
                              (("Content-Language", locale), ("Vary", "Accept-Language")))
         self.wfile.write(data)
+
+    def stream_writing(self, obj, config):
+        """Opt-in status events. The normal JSON writing endpoint is unchanged."""
+        locale = ui_locale.language(self.headers.get("Accept-Language"))
+        self.close_connection = True
+        self.finish_response(200, None, "application/x-ndjson; charset=utf-8",
+                             (("Connection", "close"), ("Content-Language", locale),
+                              ("Vary", "Accept, Accept-Language")))
+
+        def emit(event):
+            self.wfile.write((json.dumps(event, ensure_ascii=False) + "\n").encode())
+            self.wfile.flush()
+
+        try:
+            result = story.write_story(
+                obj, config,
+                on_stage=lambda stage, chapter: emit({"type": "stage", "stage": stage, "chapter": chapter}),
+            )
+            emit({"type":"result", "value":ui_locale.localize_response(result, locale)})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except (ValueError, RuntimeError) as exc:
+            emit({"type":"error", "error":ui_locale.diagnostic(str(exc), locale)})
+        except Exception:
+            self.log_error("uncaught writing stream error")
+            emit({"type":"error", "error":ui_locale.diagnostic("操作失败，请检查安装和本地权限。", locale)})
 
     def file(self, path, *, download=False):
         with path.open("rb") as r:
@@ -512,7 +539,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/write":
                 if "synopsis" not in obj and "premise" in obj:
                     obj["synopsis"] = obj.pop("premise")
-                return self.json(story.write_story(obj, s.writing_settings.current()))
+                config = s.writing_settings.current()
+                if obj.get("stage") == "full" and self.headers.get("Accept") == "application/x-ndjson":
+                    return self.stream_writing(obj, config)
+                return self.json(story.write_story(obj, config))
             if path == "/api/preview":
                 text = string(obj.get("text", ""), 800, "试听文本", required=True)
                 voice = string(obj.get("voice") or "default", 150, "声线")
