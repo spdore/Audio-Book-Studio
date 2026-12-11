@@ -12,6 +12,18 @@ from studio import audio, qwen3
 
 
 class Qwen3Tests(unittest.TestCase):
+    def test_telemetry_optout_precedes_optional_runtime_imports(self):
+        def import_guard(name, *args, **kwargs):
+            if name == "numpy":
+                self.assertEqual(os.environ["ORT_DISABLE_TELEMETRY"], "1")
+                self.assertEqual(os.environ["HF_HUB_DISABLE_TELEMETRY"], "1")
+                raise ImportError("optional runtime deliberately not loaded")
+            raise AssertionError(f"Unexpected import before telemetry check: {name}")
+        with patch.dict(os.environ, {"ORT_DISABLE_TELEMETRY":"0", "HF_HUB_DISABLE_TELEMETRY":"0"}):
+            with patch("builtins.__import__", side_effect=import_guard):
+                with self.assertRaises(qwen3.QwenError):
+                    qwen3._load("/unused")
+
     def test_sentence_partition_preserves_content_and_caps_length(self):
         source = "天亮以前，许梨从重庆寄来一封信。\n你听！“雨来了。”\n" + "没有标点" * 90
         pieces = qwen3.chunks(source)

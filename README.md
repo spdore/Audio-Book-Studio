@@ -56,7 +56,7 @@ python3 -m studio
 
 ### 推荐中文配音：Qwen3-TTS 0.6B
 
-[Qwen3-TTS 0.6B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) 支持 Serena、Vivian、Dylan 三套本地声线。首次安装依赖并下载权重后，合成不联网，不需要 API 密钥；不包含写作模型。模型与语音解码器共约 2.5 GB，不随仓库分发。
+[Qwen3-TTS 0.6B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) 支持 Serena、Vivian、Dylan 三套本地声线。首次安装依赖并下载权重后，合成读取本机权重，不需要 API 密钥；启动 Qwen3 时关闭 ONNX Runtime 和 Hugging Face 遥测。不包含写作模型。模型与语音解码器共约 2.5 GB，不随仓库分发。
 
 以下是在 Linux 或 macOS 上的配置方式。Qwen3 测试环境使用 Python 3.12；Linux CPU 环境建议先安装 CPU 版 PyTorch 和 TorchAudio，避免下载 CUDA 依赖（见 [PyTorch 安装选择器](https://pytorch.org/get-started/locally/)）。
 
