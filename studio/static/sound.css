@@ -175,3 +175,66 @@
 
 /* Keep the short English casting action intact on compact layouts. */
 html:lang(en) #pane-cast :is(#cast-ai,.voice-control button,.snd-add-role){min-width:max-content;white-space:nowrap}
+
+/* Size the controls against their panel, not the browser. A visible sidebar can
+   leave the inspector or voice card much narrower than its nominal breakpoint. */
+#pane-cast .sound-inspector {container: clip-inspector / inline-size}
+#pane-cast .sound-library {container: voice-library / inline-size}
+#pane-cast .voice-tile {container: voice-card / inline-size}
+#pane-cast .voice-tile > div:last-child {min-width:0}
+#pane-cast .snd-voice-title {flex-wrap:wrap;gap:0 6px}
+#pane-cast .snd-voice-title strong {min-width:0;flex:0 1 auto;max-width:100%;white-space:nowrap}
+#pane-cast .snd-voice-title small {flex:none;display:block;color:var(--s-muted);overflow:visible;white-space:nowrap}
+#pane-cast .voice-tile .voice-control {display:flex;flex-wrap:wrap}
+#pane-cast .voice-control > button {flex:none;white-space:nowrap}
+#pane-cast .voice-control > select:not(.snd-role-speed) {flex:1 1 10em;width:10em;min-width:min(10em,100%);text-overflow:ellipsis}
+#pane-cast .voice-control .snd-role-speed {display:block;flex:0 0 6.25em;width:6.25em;max-width:100%}
+#pane-cast .snd-summary-text {flex:1;min-width:0}
+#pane-cast .snd-summary-text b {width:100%;white-space:normal;overflow-wrap:anywhere;overflow:visible}
+#pane-cast .snd-section > strong {overflow-wrap:anywhere}
+#pane-cast .snd-section .sound-presets {grid-template-columns:repeat(auto-fit,minmax(min(4.7em,100%),1fr))}
+#pane-cast .snd-pause-pair {flex-wrap:wrap}
+#pane-cast .snd-pause-pair label {flex:1 1 8em}
+#pane-cast .snd-section h4 {flex-wrap:wrap}
+#pane-cast .snd-section h4 select {max-width:100%}
+#pane-cast .snd-seg-stamp,#pane-cast .sound-help {overflow-wrap:anywhere}
+#pane-cast .sound-chapter {flex:1 1 auto;min-width:0}
+#pane-cast .sound-chapter select {max-width:min(55%,240px);text-overflow:ellipsis}
+#pane-cast #add-chapter {flex:0 0 auto;white-space:nowrap}
+#pane-cast .snd-ctx-title {white-space:normal;line-height:1.3}
+#pane-cast .sound-track-label strong {max-width:100%;overflow-wrap:anywhere}
+#pane-cast .sound-track-label .track-level output {flex:none;white-space:nowrap}
+#pane-cast .sound-track-label .track-level input {flex:1 1 40px;min-width:0}
+#pane-cast .sound-timeline-title {flex-wrap:wrap;row-gap:4px}
+#pane-cast .sound-transport {flex-wrap:wrap}
+#pane-cast .snd-clip-edit .snd-clip-voice {display:block;margin:0 8px 8px;font-weight:500}
+#pane-cast .snd-clip-voice select {display:block;margin:2px 0 0;width:100%;text-overflow:ellipsis}
+@container clip-inspector (max-width:245px) {
+  #pane-cast .snd-section h4 select {flex-basis:100%;margin-left:0}
+}
+@container voice-library (max-width:270px) {
+  #pane-cast .sound-library header {flex-wrap:wrap;height:auto;min-height:46px;padding-block:5px;gap:3px 6px}
+}
+@container voice-card (max-width:225px) {
+  #pane-cast .voice-tile .voice-control {display:grid;grid-template-columns:auto 1fr}
+  #pane-cast .voice-tile .voice-control > select:not(.snd-role-speed) {grid-column:1/-1;grid-row:2;width:100%;min-width:0}
+}
+@media(min-width:981px) and (max-width:1099px) {
+  #pane-cast .sound-frame {grid-template-columns:minmax(0,1fr) minmax(225px,29%)}
+  #pane-cast .sound-inspector #sound-inside {display:block}
+}
+@media(min-width:1100px) {
+  #pane-cast .sound-timeline {grid-template-rows:minmax(56px,auto) minmax(37px,auto) minmax(0,1fr)}
+  #pane-cast .sound-transport {padding-block:4px}
+}
+@media(max-width:1099px) {
+  #pane-cast .sound-context {flex-wrap:wrap}
+  #pane-cast .sound-context>div:has(.sound-kicker) {display:none}
+  #pane-cast .sound-top {grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+  #pane-cast .sound-top header {flex-wrap:wrap}
+}
+@media(max-width:650px) {
+  #pane-cast .sound-top {grid-template-columns:minmax(0,1fr)}
+  #pane-cast .sound-context .sound-chapter {flex-basis:55%}
+  #pane-cast .sound-library #cast-map {grid-template-columns:minmax(0,1fr);max-height:260px}
+}

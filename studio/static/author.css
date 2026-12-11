@@ -157,3 +157,31 @@
  .author-goal #author-target:hover,.author-goal #author-target:focus-visible{border-color:var(--au-accent)}
  .author-goal>div>progress{margin-left:6px}
 }
+
+/* The reference strip is 84px on a full desk, not a hard ceiling on text. */
+.author-stats strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.author-stats .author-goal label{display:flex;align-items:baseline;gap:4px;justify-content:space-between;flex-wrap:wrap}
+.author-goal>div{flex-wrap:wrap}
+.author-goal>div>#author-target{flex:0 0 auto;min-width:0;width:calc(var(--target-digits,4)*1ch + .35em);font-variant-numeric:tabular-nums}
+.author-goal>div>progress{flex:1 1 32px}
+@media(min-width:1050px){
+ .author-stats{height:auto;min-height:84px}
+ .author-stats strong{padding-left:0}
+ .author-goal #author-ratio{position:static}
+ .author-goal>div{padding-right:0}
+ .author-goal>div>progress{min-width:32px}
+}
+@media(min-width:761px) and (max-width:900px){
+ .author-stats{grid-template-columns:1fr 1fr;row-gap:12px}
+ .author-stats>div:nth-child(3){border-left:0}
+}
+@media(min-width:1050px){
+ /* Keep six evenly sized cards when they fit. On a short laptop display the
+    assistant scrolls independently, never painting subtitles outside buttons. */
+ .author-cards{grid-template-rows:repeat(6,minmax(max-content,1fr));overflow-y:auto;scrollbar-width:thin}
+ .author-pane button.author-tool{height:auto}
+}
+/* Chromium reserves native spinner space even with appearance:textfield.
+   The exact-value editor still supports arrow keys and typed input. */
+.author-goal #author-target::-webkit-inner-spin-button,
+.author-goal #author-target::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

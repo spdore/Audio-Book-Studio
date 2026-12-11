@@ -151,3 +151,25 @@
 .cw .cw-filterbar select{max-width:6em}
 @media(min-width:1400px){.cw .cw-filterbar{min-width:310px}.cw .cw-filterbar button{flex:1}.cw .cw-filterbar select{min-width:65px}.cw-agent-copy{font-size:13px}}
 @media(max-width:720px){.cw-filterbar{margin-left:auto}.cw .cw-filterbar button{display:none}.cw .cw-filterbar select{padding:4px}}
+
+/* Keep source titles, local model names and generated words inside their panels.
+   The count is a separate track, not an anonymous non-shrinking flex item. */
+.cw .cw-context-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start}
+.cw .cw-context-line svg{margin-top:2px}
+.cw .cw-context-line .cw-context-name{margin:0;min-width:0;font-size:inherit;color:inherit;overflow-wrap:anywhere}
+.cw .cw-context-size{align-self:start;max-width:100%;text-align:end}
+.cw .cw-role-head{height:auto;flex-wrap:wrap;align-content:center;row-gap:3px}
+.cw .cw-role-head h3,.cw .cw-step-title,.cw .cw-agent-title{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.cw #cw-snippet,.cw #cw-model,.cw .cw-agent-copy,.cw-batch-dialog .cw-subtle{overflow-wrap:anywhere}
+.cw #cw-model{min-width:0}
+.cw-info:has(#cw-model){grid-template-columns:minmax(0,1fr) auto}
+.cw .cw-tuning>label{grid-template-columns:minmax(0,88px) minmax(0,1fr) max-content;font-size:12px;font-weight:400;line-height:1.4}
+.cw .cw-tuning output{white-space:nowrap}
+.cw .cw-step-title svg{flex:none}
+@media(min-width:961px) and (max-width:1260px){
+ .cw .cw-context-line{grid-template-columns:auto minmax(0,1fr);row-gap:1px}
+ .cw .cw-context-size{grid-column:2;justify-self:start;margin:0;text-align:start}
+ .cw .cw-tuning>label{grid-template-columns:minmax(0,68px) minmax(0,1fr) max-content}
+ .cw .cw-role-head{padding:6px;column-gap:5px}
+ .cw .cw-role-head h3{font-size:16px}
+}

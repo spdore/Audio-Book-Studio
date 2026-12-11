@@ -58,6 +58,10 @@
   // The originals are also available after the complete desktop workspace.
   const statsBar=pane.querySelector('.author-stats'), foot=pane.querySelector('.author-paper-foot');
   statsBar.after(foot);
+  // Name the unit once; a translated unit in the value line used to spill
+  // under the desktop panel, even on a two-digit count.
+  const charCount=g('author-charstat');
+  charCount.previousElementSibling.textContent=trUI('✎　正文字数','✎ Characters');
   const reading=node('div','','author-reading');reading.setAttribute('aria-hidden','true');
   const field=node('div','','author-body-wrap');raw.before(field);field.append(raw,body,reading);
   let shownText=null;
@@ -117,7 +121,8 @@
   chartSwitch.onclick=()=>{chartMode=chartMode==='emotion'?'length':'emotion';chartSwitch.textContent=(chartMode==='emotion'?trUI('∿　情绪曲线',"∿  Mood"):trUI('∿　段落长度',"∿  Paragraph length"));stats(snapshot);};
   function stats(txt){
     const count=textCount(txt),target=Math.max(1,Math.min(Number(g('author-target').value)||3000,1000000)),written=daily(),r=Math.round(written/target*100);
-    g('author-charstat').textContent=count.toLocaleString()+trUI(' 字'," characters");g('author-duration').textContent=count?trUI('约 ',"≈ ")+Math.ceil(count/240)+trUI(' 分钟'," min"):trUI('0 分钟',"0 min");
+    charCount.textContent=count.toLocaleString()+trUI(' 字','');g('author-duration').textContent=count?trUI('约 ',"≈ ")+Math.ceil(count/240)+trUI(' 分钟'," min"):trUI('0 分钟',"0 min");
+    g('author-target').style.setProperty('--target-digits',String(target).length);
     doneCount.textContent=written.toLocaleString()+' /';g('author-ratio').textContent=r+'%';g('author-progress').value=Math.min(r,100);
     const svg=g('author-rhythm'), lines=txt.split(/\n+/).filter(x=>x.trim()), samples=[];
     svg.setAttribute('aria-label',chartMode==='emotion'?trUI('各段情绪词倾向估计，无命中时为中性；非模型判断',"Mood estimated from each paragraph’s words; neutral when no words match."):trUI('各段落平均字数',"Average characters per paragraph"));

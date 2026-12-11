@@ -122,3 +122,34 @@ html[lang=en] .sound-studio .sound-line .sound-role{overflow:hidden;text-overflo
  html[lang=en] .top .search-control>span{font-size:10px}
  html[lang=en] .app-identity strong{max-width:80px}
 }
+
+/* Width can belong to the page while an individual label still escapes its box.
+   Keep shared chrome labels sized independently of project and recording names. */
+.rail-heading h2{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.rail-heading h2 #rail-chapter-count{display:inline-block;white-space:normal}
+.rail-heading>button{flex:none}
+.recording,.recording label,.jobs .job{min-width:0;max-width:100%}
+.recording .hint,.jobs .job strong,.jobs .job .detail,#model-status,#library-description{
+  overflow-wrap:anywhere;word-break:normal;
+}
+.recording .actions>*{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.bindery .drop>span,.bindery .drop>strong{text-wrap:pretty;overflow-wrap:anywhere}
+.top-actions .window-save{flex:none;min-width:0}
+@media (max-width:1299px) {
+  .top-actions :is(#studio-focus,#studio-notes,#studio-export,#open-model-settings,.window-audio)>span,
+  .top-actions #history-box summary>span{
+    position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  .top-actions{gap:6px}
+}
+@media (max-width:1100px) {
+  .top-actions #save-state{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+}
+@media (max-width:760px) {
+  .rail .window-nav:not(.rail-desktop)>button{flex-direction:column;gap:3px;line-height:1.25;min-height:38px}
+  .rail .window-nav .icon{flex:none}
+  .rail .window-nav>button>span{min-width:0;overflow-wrap:anywhere}
+  html[lang=en] #studio-search>span{display:none}
+}
