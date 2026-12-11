@@ -38,7 +38,10 @@
 <main id="workspace" tabindex="-1">
  <div class="workspace-head sr"><div><h1 id="page-title">小说创作</h1><p id="subtitle"></p></div><span id="kicker" hidden></span><span id="hero-index" hidden>01<span>/04</span></span></div>
 
+  <div class="workflow-feedback">
   <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+  <button id="go-jobs" type="button" hidden aria-controls="job-list">查看制作任务</button>
+  </div>
   <section id="pane-scripts" aria-label="文稿与章节" class="author-pane">
   <div class="author-spread">
     <article class="author-paper" aria-label="小说创作">
@@ -46,6 +49,10 @@
         <div class="author-navpair"><button type="button" id="author-prev" title="上一章" aria-label="上一章"><span aria-hidden="true">‹</span></button><button type="button" id="author-next" title="下一章" aria-label="下一章"><span aria-hidden="true">›</span></button></div>
         <strong id="author-breadcrumb">小说创作</strong>
         <div class="author-type"><label class="sr" for="author-font">文字样式</label><select id="author-font"><option value="serif">书稿体</option><option value="sans">无衬线</option></select><label class="sr" for="author-size">字号</label><select id="author-size"><option value="16">16 px</option><option value="18" selected>18 px</option><option value="20">20 px</option><option value="22">22 px</option></select><button type="button" id="author-focus" aria-pressed="false" title="专注模式，Esc 退出" aria-label="专注模式"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
+      </div>
+      <div id="author-start" class="author-start" aria-label="开始制作">
+        <div><strong id="author-start-title">从现成小说开始</strong><p id="author-start-description">导入文稿即可配音，不需要先配置 AI。也可以在下面直接写。</p></div>
+        <div class="author-start-actions"><button id="start-import" type="button" class="primary">导入小说</button><button id="start-prepare" type="button" class="primary" hidden>整理成配音脚本</button><button id="start-recordings" type="button">直接装订录音</button></div>
       </div>
       <div class="author-sheet">
         <div class="author-overline"><span class="author-blue-dot"></span> 文稿编辑 <span id="author-scope">／ 全文</span></div>
@@ -67,7 +74,7 @@
     <div class="author-rhythm"><small>段落长度</small><svg id="author-rhythm" viewBox="0 0 130 26" role="img" aria-label="各段落字数变化"></svg></div>
     <div class="author-goal"><label for="author-target">本章目标 <span id="author-ratio">0%</span></label><div><input id="author-target" type="number" value="3000" min="1" max="1000000" aria-label="本章目标字数"><span>字</span><progress id="author-progress" max="100" value="0" aria-label="目标完成率"></progress></div></div>
   </div>
-  <div class="author-transfer" aria-label="文稿工具"><span id="text-count">0 字符</span><button id="to-cast" type="button">进入角色与配音 →</button><button id="single-narrator" type="button">整篇旁白朗读</button><button id="save-text" type="button">导出原文</button><button id="export-json" type="button">导出 JSON</button><label class="author-import">导入 JSON<input id="import-json" type="file" accept=".json,application/json" aria-label="导入项目 JSON"></label></div>
+  <div class="author-transfer" aria-label="文稿工具"><span id="text-count">0 字符</span><button id="to-cast" type="button">进入角色与配音 →</button><button id="single-narrator" type="button">全书使用旁白</button><button id="save-text" type="button">导出原文</button><button id="export-json" type="button">导出 JSON</button><label class="author-import">导入 JSON<input id="import-json" type="file" accept=".json,application/json" aria-label="导入项目 JSON"></label></div>
   <details class="author-directory"><summary>章节清单与配音入口</summary><p class="hint">重新拆章会替换现有配音标注。仅编辑原文不会自动覆盖配音脚本。</p><div id="toc"></div></details>
   <dialog id="author-dialog" aria-labelledby="author-result-title">
     <div class="author-dialog-top"><div><span class="author-overline">AI 创作助手</span><h2 id="author-result-title"></h2></div><button id="author-close" type="button" aria-label="关闭建议">×</button></div>
@@ -159,7 +166,7 @@
     </div>
   </section>
   <section class="panel player" id="preview-box" aria-label="试听播放器" hidden><div><div class="eyebrow">MONITOR</div><h2>片段试听</h2><p id="preview-caption" class="hint"></p></div><audio id="preview-player" controls preload="none"></audio></section>
-  <section class="panel jobs"><div class="panel-head"><div><div class="eyebrow">OUTPUT QUEUE</div><h2>制作任务</h2></div><span id="job-count" class="badge">0</span></div><div id="job-list" aria-live="polite"></div></section>
+  <section class="panel jobs"><div class="panel-head"><div><div class="eyebrow">OUTPUT QUEUE</div><h2>制作任务</h2></div><span id="job-count" class="badge">0</span></div><div id="job-list" tabindex="-1" aria-live="polite"></div></section>
   <footer><span>有声工坊</span><span>本机优先</span></footer>
 
 </main></div>

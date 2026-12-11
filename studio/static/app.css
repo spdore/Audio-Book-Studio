@@ -79,3 +79,4 @@ body.focus-mode .frame{grid-template-columns:minmax(0,1fr)}body.focus-mode .rail
 body.focus-mode .author-spread{grid-template-columns:minmax(0,1fr)}body.focus-mode .author-assistant{display:none}
 body.focus-mode .cw{grid-template-columns:minmax(0,1fr)}body.focus-mode .cw-inspector{display:none}
 body.focus-mode .sound-frame{grid-template-columns:minmax(0,1fr)}body.focus-mode .sound-inspector{display:none}
+.workflow-feedback{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.workflow-feedback>.feedback{flex:1 1 210px}.workflow-feedback>button{margin:3px 0 8px;border-color:#cfdaea;color:#2d578e;font-size:12px}.jobs{scroll-margin-top:75px}

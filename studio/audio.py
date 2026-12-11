@@ -172,7 +172,7 @@ def _resolve_voice(voice: str, config: dict, text: str) -> tuple[str, str]:
             raise AudioError(f"Offline voice is not installed: {voice}")
         chosen = matches[0]
     if chosen["provider"] == "flite" and chinese:
-        raise AudioError("Flite's bundled voices speak English; choose a Mandarin-capable voice for Chinese text.")
+        raise AudioError("当前 Flite 声线只支持英文。朗读中文，请切换到支持普通话的声线（例如本机 eSpeak NG 的 Mandarin，或 macOS 已安装的普通话语音）。")
     return chosen["provider"], chosen["id"].partition(":")[2]
 
 

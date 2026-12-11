@@ -64,6 +64,21 @@
     const path=document.createElementNS(svgNS,'polyline');path.setAttribute('points',samples.map((n,i)=>(3+124*i/Math.max(1,samples.length-1)).toFixed(1)+','+y(n).toFixed(1)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#73a1cc');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linejoin','round');svg.append(path);
     if(samples.length){const c=document.createElementNS(svgNS,'circle');c.setAttribute('cx',samples.length===1?'3':'127');c.setAttribute('cy',String(y(samples.at(-1))));c.setAttribute('r','2.6');c.setAttribute('fill','#5086b9');svg.append(c);}
   }
+  const start=g('author-start'), startTitle=g('author-start-title'), startDescription=g('author-start-description');
+  function startCard(hasBook){
+    const hasScript=project.chapters.some(c=>c.segments.length);
+    start.hidden=hasScript;
+    if(hasScript)return;
+    startTitle.textContent=hasBook?'文稿预览已就绪':'从现成小说开始';
+    startDescription.textContent=hasBook?'现在可以编辑原文。整理成配音脚本后，章节才会出现在左侧目录。':'导入文稿即可配音，不需要先配置 AI。也可以在下面直接写。';
+    g('start-import').hidden=hasBook;
+    g('start-prepare').hidden=!hasBook;
+    g('start-recordings').hidden=hasBook;
+  }
+  g('start-import').addEventListener('click',()=>g('source-file').click());
+  g('start-prepare').addEventListener('click',()=>g('split').click());
+  g('start-recordings').addEventListener('click',()=>setTab('mix'));
+  function sourceReplaced(){selected=0;whole=false;refresh();}
   function refresh(){
     if(owner!==project){whole=false;selected=chapterNo||0;owner=project;}
     const s=raw.value;
@@ -76,7 +91,7 @@
     g('author-scope').textContent=c?'／ 第 '+(selected+1)+' 章':'／ 全文';
     g('author-prev').disabled=!ranges.length||(!whole&&selected===0);g('author-next').disabled=!ranges.length||(!whole&&selected>=ranges.length-1);
     g('author-scope-toggle').hidden=!ranges.length;g('author-scope-toggle').textContent=whole?'回到章节':'编辑全文';
-    stats(t);
+    stats(t);startCard(Boolean(s.trim()));
   }
   function openChapter(ix,fromProject=true){
     if(!Number.isInteger(ix)||ix<0)return;
@@ -145,5 +160,5 @@
   g('author-take').onclick=()=>{if(result)download(active[0]+'.txt',result,'text/plain;charset=utf-8');};
   g('author-apply').onclick=()=>{refresh();if(!basis||basis.owner!==project||basis.chapter!==(scope()?.head??-1)||basis.input!==snapshot){g('author-result-state').textContent='文稿或所选章节已经变化。可以导出建议，但不会覆盖新内容。';g('author-apply').hidden=true;return;}
     if(commitText(active[2]==='draft'?snapshot+'\n\n'+result:result)){dialog.close();note('已应用到原稿。已有配音脚本保持不变，可在确认后重新拆章。');}};
-  window.absAuthor={openChapter,createChapter,refresh,focus};refresh();
+  window.absAuthor={openChapter,createChapter,refresh,focus,sourceReplaced};refresh();
 })();
