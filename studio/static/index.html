@@ -6,21 +6,28 @@
   <link rel="stylesheet" href="/static/app.css"><script defer src="/static/job-history.js"></script><script defer src="/static/app.js"></script>
 <link rel="stylesheet" href="/static/author.css"><link rel="stylesheet" href="/static/collab.css"><link rel="stylesheet" href="/static/sound.css">
 <script defer src="/static/author.js"></script><script defer src="/static/collab.js"></script><script defer src="/static/sound.js"></script><script defer src="/static/studio.js"></script>
-<link rel="stylesheet" href="/static/settings.css"><script defer src="/static/settings.js"></script>
+<link rel="stylesheet" href="/static/settings.css"><link rel="stylesheet" href="/static/window.css"><script defer src="/static/settings.js"></script>
 </head>
 <body>
 <a class="skip" href="#workspace">跳到工作区</a>
 
-<header class="top">
- <div class="app-identity"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#book"/></svg></span><div><strong>有声工坊</strong><span class="crumb"><span class="crumb-divider"> / </span><span id="crumb">小说创作</span></span></div></div>
- <button type="button" class="search-control" id="studio-search" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#search"/></svg><span>搜索与跳转</span><kbd>⌘ / Ctrl K</kbd></button>
+<div class="studio-window"><header class="top">
+ <div class="app-identity"><span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#book"/></svg></span><div><strong id="window-project">有声工坊</strong><span class="crumb"><span class="crumb-divider"> · </span><span id="crumb">小说创作</span></span></div><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#down"/></svg></div>
+ <button type="button" class="search-control" id="studio-search" aria-label="搜索与跳转" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#search"/></svg><span>搜索 <kbd>⌘K</kbd></span></button>
  <div class="top-actions">
-  <span id="save-state" class="save-state" aria-live="polite">未保存</span>
-  <button type="button" id="studio-focus" title="专注模式" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#focus"/></svg><span>专注</span></button>
+  <div class="window-save"><button type="button" id="save" aria-label="保存项目" title="保存项目"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#check-circle"/></svg><span class="sr">保存项目</span></button><span id="save-state" class="save-state" aria-live="polite">未保存</span><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#down"/></svg></div><button type="button" id="studio-preview" class="window-audio" title="预览" aria-label="预览章节片段"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#play-circle"/></svg><span>预览</span></button><button type="button" id="studio-render" class="window-audio" title="渲染音频" aria-label="渲染音频"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#wave"/></svg><span>渲染音频</span></button>
+  <button type="button" id="studio-focus" title="专注模式" aria-label="专注" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#focus"/></svg><span>专注模式</span></button>
  <details class="history-box" id="history-box"><summary title="版本历史" aria-label="版本历史"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#history"/></svg><span>版本历史</span></summary><div class="history-menu"><div class="inline"><select id="history-list" aria-label="可恢复版本"><option value="">先保存项目，再查看历史版本</option></select><button id="restore-history" type="button">恢复选中版本</button></div></div></details>
-  <button type="button" id="studio-notes" data-library="notes" title="项目批注" aria-label="项目批注"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#comment"/></svg></button>
+  <button type="button" id="studio-notes" data-library="notes" title="项目批注" aria-label="项目批注"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#comment"/></svg><span>评论</span></button>
   <button type="button" id="open-model-settings" data-model-settings title="模型设置" aria-label="模型设置" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7m4 0h7M3 12h13m4 0h1M3 18h2m4 0h12"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>模型设置</span></button>
-  <button type="button" id="save" class="primary"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#check"/></svg><span>保存项目</span></button>
+  <button type="button" id="studio-export" title="导出"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#download"/></svg><span>导出</span></button>
+  <details class="window-more"><summary aria-label="更多操作" title="更多操作"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#more"/></svg></summary><div>
+    <button type="button" data-window-action="scripts">小说创作</button>
+    <button type="button" data-window-action="writer">协作中心</button>
+    <button type="button" data-window-action="cast">音频工作台</button>
+    <button type="button" data-window-action="mix">装订与导出</button>
+    <button type="button" data-window-action="help">帮助与快捷键</button>
+  </div></details>
  </div>
 </header>
 <div class="frame">
@@ -29,13 +36,23 @@
  <label class="sr" for="project-title">当前项目名称</label><input id="project-title" value="未命名有声书" maxlength="120" title="项目名称">
  <span id="counts">0 章 · 0 段</span></div></div>
  <div class="project-switch"><label class="sr" for="projects">打开项目</label><select id="projects"><option value="">打开项目…</option></select><button type="button" id="new-project" title="新建项目" aria-label="新建项目"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#plus"/></svg></button></div>
- <div class="rail-label">工作区</div>
- <nav aria-label="制作模块"><button type="button" data-tab="scripts"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#file"/></svg><span>小说创作</span></button><button type="button" data-tab="writer"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#network"/></svg><span>协作中心</span></button><button type="button" data-tab="cast"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#wave"/></svg><span>音频工作台</span></button><button type="button" data-tab="mix"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#share"/></svg><span>装订与导出</span></button></nav>
- <div class="rail-resources" aria-label="项目档案"><div class="rail-label">项目档案</div>
- <button type="button" data-library="world"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#world"/></svg><span>世界观</span></button><button type="button" data-library="people"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#person"/></svg><span>人物设定</span></button><button type="button" data-library="outline"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#list"/></svg><span>大纲</span></button><button type="button" data-library="assets"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#folder"/></svg><span>素材备忘</span></button></div>
- <div class="rail-chapters"><div class="rail-heading"><h2>章节目录</h2><button type="button" class="quiet" id="rail-add-chapter" title="新建章节" aria-label="新建章节"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#plus"/></svg></button></div>
+ <nav aria-label="制作模块" class="window-nav">
+  <button type="button" id="rail-project" class="rail-desktop"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#home"/></svg><span>项目</span></button>
+  <button type="button" data-library="world" class="rail-desktop"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#world"/></svg><span>世界观</span></button>
+  <button type="button" data-library="people" class="rail-desktop" aria-label="人物设定"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#person"/></svg><span>角色</span></button>
+  <button type="button" data-library="outline" class="rail-desktop"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#list"/></svg><span>大纲</span></button>
+  <button type="button" data-tab="scripts" aria-label="小说创作"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#book"/></svg><span>章节</span></button>
+  <button type="button" data-tab="writer" aria-label="协作中心"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#network"/></svg><span>协作中心</span></button>
+  <button type="button" data-library="settings" class="rail-desktop rail-notes" aria-label="设定库"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#layers"/></svg><span>设定库</span></button>
+  <button type="button" data-script-jump class="rail-desktop rail-script"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#list"/></svg><span>配音脚本</span></button>
+  <button type="button" data-cast-jump class="rail-desktop rail-cast"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#person"/></svg><span>声音角色</span></button>
+  <button type="button" data-tab="cast" aria-label="音频工作台"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#wave"/></svg><span>音频工作台</span></button>
+  <button type="button" data-library="assets" class="rail-desktop" aria-label="素材备忘"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#folder"/></svg><span>素材</span></button>
+  <button type="button" data-tab="mix" aria-label="装订与导出"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#share"/></svg><span>导出</span></button>
+ </nav>
+ <div class="rail-chapters"><div class="rail-heading"><h2>章节目录 <span id="rail-chapter-count"></span></h2><button type="button" class="quiet" id="rail-add-chapter" title="新建章节" aria-label="新建章节"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#plus"/></svg></button></div>
  <div id="chapter-nav"></div></div>
- <div class="rail-foot"><button type="button" class="quiet" id="studio-help"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#help"/></svg><span>帮助与快捷键</span></button><span class="local-label"><span class="dot"></span>本机工作区</span></div>
+ <div class="rail-foot"><button type="button" class="quiet" data-model-settings aria-label="设置" title="设置"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#settings"/></svg></button><button type="button" class="quiet" id="studio-help" aria-label="帮助与快捷键" title="帮助与快捷键"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#help"/></svg><span class="sr">帮助与快捷键</span></button></div>
 </aside>
 <main id="workspace" tabindex="-1">
  <div class="workspace-head sr"><div><h1 id="page-title">小说创作</h1><p id="subtitle"></p></div><span id="kicker" hidden></span><span id="hero-index" hidden>01<span>/04</span></span></div>
@@ -172,6 +189,7 @@
   <footer><span>有声工坊</span><span>本机优先</span></footer>
 
 </main></div>
+</div>
 <dialog id="command-dialog" aria-labelledby="command-title">
  <div class="dialog-head"><h2 id="command-title">搜索与跳转</h2><form method="dialog"><button type="submit" aria-label="关闭搜索"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#close"/></svg></button></form></div>
  <label class="sr" for="command-query">搜索章节或操作</label><input id="command-query" type="search" placeholder="输入章节名或操作…" autocomplete="off">

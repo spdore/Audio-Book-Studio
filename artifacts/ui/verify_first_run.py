@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     print('AFTER IMPORT heading:',p.locator('#author-heading').inner_text(),flush=True)
     feedback(p,'原文已导入')
     expect(p.get_by_role('button', name='整理成配音脚本', exact=True)).to_be_visible()
-    expect(p.locator('#author-start p, #author-cards small')).to_have_count(0)
+    expect(p.locator('#author-start p')).to_have_count(0)
     count=p.get_by_text(re.compile(r'^0 章 · 0 段$')).is_visible()
     print('IMPORT chapter visible but sidebar zero:',count,flush=True)
     snap_top(p,'02-import')

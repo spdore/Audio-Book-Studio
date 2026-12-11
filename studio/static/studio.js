@@ -17,7 +17,29 @@
       ['世界观','人物设定','大纲','素材备忘','项目批注'][i],'项目档案',()=>openLibrary(k),'项目 档案 设定 评论'
     ])
   ];
-  const tab = () => location.hash.slice(1) || 'scripts';
+  const tab = () => document.body.dataset.workspace || 'scripts';
+  function shellIcon(name) {
+    const ns='http://www.w3.org/2000/svg',i=document.createElementNS(ns,'svg'),u=document.createElementNS(ns,'use');
+    i.classList.add('icon');i.setAttribute('aria-hidden','true');u.setAttribute('href','/static/studio-icons.svg#'+name);i.append(u);return i;
+  }
+  get('rail-project').addEventListener('click',()=>{const selector=get('projects');selector.focus();try{selector.showPicker?.();}catch{}});
+  get('studio-preview').addEventListener('click',()=>get('sound-play').click());
+  get('studio-render').addEventListener('click',()=>get('render').click());
+  get('studio-export').addEventListener('click',()=>{
+    const t=tab();
+    if(t==='scripts')get('save-text').click();
+    else if(t==='writer')get('export-writing').click();
+    else {const jobs=get('job-list');jobs.closest('.jobs').scrollIntoView({block:'start'});jobs.focus({preventScroll:true});}
+  });
+  document.querySelectorAll('[data-window-action]').forEach(b=>b.addEventListener('click',()=>{
+    b.closest('details').open=false;
+    if(b.dataset.windowAction==='help')get('studio-help').click();else setTab(b.dataset.windowAction);
+  }));
+  document.querySelector('[data-script-jump]').addEventListener('click',()=>{setTab('cast');document.querySelector('[data-sview=lines]').click();document.querySelector('.sound-script').scrollIntoView({block:'nearest'});});
+  document.querySelector('[data-cast-jump]').addEventListener('click',()=>{setTab('cast');document.querySelector('.sound-library').scrollIntoView({block:'nearest'});document.querySelector('#cast-map select')?.focus({preventScroll:true});});
+  const collapsedGroups=new Set();
+  let groupProject=null;
+  const volumeTitle=title=>/^第[零一二三四五六七八九十百千万0-9]+[卷部](?:[：:\s]|$)/u.test(title);
   function openChapter(i, target = tab()) {
     if (target === 'scripts' && window.absAuthor?.openChapter) {
       window.absAuthor.openChapter(i);
@@ -32,6 +54,7 @@
   }
   function sync() {
     const nav = get('chapter-nav');
+    if(groupProject!==project){collapsedGroups.clear();groupProject=project;lastPath='';}
     const path = JSON.stringify([tab(), chapterNo, project.chapters.map(c => [c.id,c.title])]);
     if (lastPath === path) return;
     lastPath = path;
@@ -41,11 +64,21 @@
       return;
     }
     const fragment = document.createDocumentFragment();
+    let group=null;
+    function makeGroup(label,key){
+      const d=el('details','','chapter-group'),head=el('summary');
+      const arrow=shellIcon('right');arrow.classList.add('group-arrow');
+      head.append(arrow,shellIcon('folder'),document.createTextNode(label));
+      d.append(head);d.open=!collapsedGroups.has(key);
+      head.addEventListener('click',()=>{if(d.open)collapsedGroups.add(key);else collapsedGroups.delete(key);});
+      fragment.append(d);return d;
+    }
     project.chapters.forEach((c,i) => {
       const b = el('button','','chapter-link'); b.type = 'button'; b.dataset.chapterIndex = i; b.title = c.title;
       if (i === chapterNo) b.setAttribute('aria-current','true');
-      b.append(el('span',String(i+1).padStart(2,'0'),'chapter-order'),el('span',c.title,'chapter-label'));
-      b.addEventListener('click',() => openChapter(i)); fragment.append(b);
+      if(!group||volumeTitle(c.title))group=makeGroup(volumeTitle(c.title)?c.title:'正文', volumeTitle(c.title)?c.id:'root');
+      b.append(shellIcon('file'),el('span',c.title,'chapter-label'));
+      b.addEventListener('click',() => openChapter(i)); group.append(b);
     });
     nav.replaceChildren(fragment);
     if (focused != null) nav.querySelector('[data-chapter-index="'+Number(focused)+'"]')?.focus({preventScroll:true});
@@ -53,7 +86,7 @@
   function focusMode(on) {
     document.body.classList.toggle('focus-mode',on);focus.setAttribute('aria-pressed',String(on));
     focus.title = on ? '退出专注模式' : '专注模式';
-    focus.querySelector('span').textContent = on ? '退出专注' : '专注';
+    focus.querySelector('span').textContent = on ? '退出专注' : '专注模式';
   }
   focus.addEventListener('click', () => focusMode(focus.getAttribute('aria-pressed') !== 'true'));
   const lib = get('library-dialog'), libValue = get('library-value');
@@ -63,12 +96,12 @@
     people:['人物设定','记录人物动机、外貌、关系和说话方式。此处不改已分配的配音声线。'],
     outline:['大纲','这里和协作中心使用同一份大纲，修改后可直接运行后续写作步骤。'],
     assets:['素材备忘','保存研究链接、参考来源和使用授权笔记；录音文件从音频工作台或装订工作区上传。'],
-    notes:['项目批注','记录本项目待检查的内容。批注只保存在本机，不会自动发给 AI。']
+    notes:['项目批注',''],settings:['设定库','']
   };
   function openLibrary(key) {
     if (!Object.hasOwn(library,key) || lib.open) return;
     editing=key;editingOwner=project;
-    get('library-title').textContent=library[key][0];get('library-description').textContent=library[key][1];
+    get('library-title').textContent=library[key][0];get('library-description').textContent=library[key][1];get('library-description').hidden=!library[key][1];
     get('library-status').textContent='';
     libValue.value=key==='outline'?get('outline').value:project.library?.[key]||'';
     lib.showModal();

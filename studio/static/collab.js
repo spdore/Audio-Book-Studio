@@ -18,7 +18,8 @@
  };
  const steps=[['用户目标','goal','premise'],['大纲生成','layers','outline'],['章节草稿','files','draft'],['审校优化','edit','review'],['定稿输出','flag','revision']];
  const stateMap=new WeakMap(), busy=new WeakMap(), extraCtx=new WeakMap(); let selected='character', view='flow', side='details', raf=0, lastProject=null;
- function getState(p=project){if(stateMap.has(p))return stateMap.get(p);let raw={};try{raw=JSON.parse(p?.writing?.collaboration||'{}')||{};}catch{}const d={notes:{},outputs:{},events:[]};
+ function getState(p=project){if(stateMap.has(p))return stateMap.get(p);let raw={};try{raw=JSON.parse(p?.writing?.collaboration||'{}')||{};}catch{}const d={notes:{},outputs:{},events:[],controls:{}};
+  for(const k of Object.keys(roles)){const v=raw.controls?.[k];if(v&&Array.isArray(v)&&v.length===3&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=100)) d.controls[k]=v.slice();}
   for(const k of Object.keys(roles)){if(typeof raw.notes?.[k]==='string')d.notes[k]=raw.notes[k].slice(0,4000);const s=raw.outputs?.[k];if(s&&typeof s.text==='string'&&typeof s.model==='string')d.outputs[k]={text:s.text.slice(0,120000),model:s.model.slice(0,200),at:Number(s.at)||0,applied:s.applied===true,stamp:String(s.stamp||'').slice(0,60)};}
   if(Array.isArray(raw.events))d.events=raw.events.filter(x=>x&&['result','apply','error'].includes(x.kind)&&typeof x.label==='string').slice(0,40).map(x=>({kind:x.kind,label:x.label.slice(0,200),at:Number(x.at)||0,role:String(x.role||'').slice(0,50)}));
   stateMap.set(p,d);return d;
@@ -40,9 +41,48 @@
  function setView(v){view=v;['flow','files','settings'].forEach(x=>E('cw-'+x).hidden=v!==x);root.querySelectorAll('[data-cw-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cwView===v)));}
  function setSide(v){side=v;['details','history','output'].forEach(x=>E('cw-'+x).hidden=v!==x);root.querySelectorAll('[data-cw-side]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cwSide===v)));}
  function list(target,rows,empty){target.replaceChildren();if(!rows.length){target.append(make('p',empty,'cw-subtle'));return;}rows.forEach(r=>{const line=make('div',undefined,'cw-log-row');line.append(icon(r.kind==='apply'?'check':r.kind==='error'?'flag':'log'),make('span',r.label),make('small',new Date(r.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})));target.append(line);});}
+ // Keep controls connected to the actual manuscript and role request; the diagram
+ // is an interaction surface, not a baked-in prototype image.
+ const flowCard=E('cw-flow').querySelector('.cw-flow-card'), teamCard=E('cw-flow').querySelector('.cw-team-card');
+ const summaryLine=root.querySelector('.cw-heading');summaryLine.append(flowCard.querySelector('.cw-brief'));
+ const bar=flowCard.querySelector('.cw-runbar'),flowTitle=flowCard.querySelector('.cw-card-title');
+ flowTitle.append(bar);bar.querySelector('#write-full').textContent='运行';bar.querySelector('#write-full').setAttribute('aria-label','运行创作流程');bar.querySelector('#write-book').textContent='有声书';bar.querySelector('#write-book').title='生成有声书';bar.querySelector('#write-book').setAttribute('aria-label','生成有声书');
+ root.querySelector('.cw-top>strong').textContent='协作中心 · 多智能体协同';
+ for(const b of root.querySelectorAll('.cw-top [data-cw-view]')) b.prepend(icon(({flow:'team',files:'text',settings:'sliders'})[b.dataset.cwView]));
+ const teamLink=make('button','智能体管理');teamLink.type='button';teamLink.prepend(icon('user'));teamLink.title='跳到协作智能体';root.querySelector('.cw-top [data-cw-view="settings"]').before(teamLink);
+ teamLink.onclick=()=>{setView('flow');teamCard.scrollIntoView({block:'nearest'});E('cw-agents').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});};
+ flowTitle.querySelector('h3').replaceChildren(icon('flow'),document.createTextNode('当前协作流程：章节创作'));
+ teamCard.querySelector('.cw-card-title>.cw-subtle').remove();
+ const stageNet=make('div',undefined,'cw-network');E('cw-agents').before(stageNet);
+ const wires=document.createElementNS('http://www.w3.org/2000/svg','svg');wires.classList.add('cw-wires');wires.setAttribute('aria-hidden','true');stageNet.append(wires,E('cw-agents'));
+ function drawWires(){const box=stageNet.getBoundingClientRect();if(box.width<1||!matchMedia('(min-width:700px)').matches)return;
+  const nodes=Array.from(E('cw-agents').children,n=>{const a=n.getBoundingClientRect();return {x:a.left-box.left,y:a.top-box.top,w:a.width,h:a.height};});
+  const pth=(path)=>{const n=document.createElementNS(wires.namespaceURI,'path');n.setAttribute('d',path);return n;};const dot=(x,y)=>{const n=document.createElementNS(wires.namespaceURI,'circle');n.setAttribute('cx',x);n.setAttribute('cy',y);n.setAttribute('r','1.8');return n;};
+  const ds=[];for(const [i,j] of [[0,1],[1,2],[3,4],[4,5]]){const a=nodes[i],b=nodes[j],x=a.x+a.w,y=a.y+a.h/2;ds.push(pth('M'+x+' '+y+'H'+b.x),dot(x,y),dot(b.x,y));}
+  for(const [i,j] of [[0,3],[1,4],[2,5]]){const a=nodes[i],b=nodes[j],x=a.x+a.w/2,y=a.y+a.h;ds.push(pth('M'+x+' '+y+'V'+b.y),dot(x,y),dot(x,b.y));}
+  const last=nodes[6];for(const [i,side] of [[3,'left'],[5,'right']]){const a=nodes[i],x=a.x+a.w/2,y=a.y+a.h,end=side==='left'?last.x:last.x+last.w,target=last.y+last.h/2,r=side==='left'?16:-16;ds.push(pth('M'+x+' '+y+'V'+(target-16)+'q0 16 '+r+' 16H'+end),dot(end,target));}
+  wires.setAttribute('viewBox','0 0 '+box.width+' '+box.height);wires.replaceChildren(...ds);
+ }
+ const observed=new ResizeObserver(drawWires);observed.observe(stageNet);
+ const logCard=root.querySelector('.cw-log-card'),logTitle=logCard.querySelector('.cw-card-title');logTitle.querySelector('h3').replaceChildren(icon('log'),document.createTextNode('协作动态 · 最近记录'));
+ const live=make('span','实时更新','cw-live'),filterBar=make('div',undefined,'cw-filterbar'),filterOptions=[['all','全部'],['result','结果'],['apply','采纳'],['error','异常']];
+ filterBar.setAttribute('role','group');filterBar.setAttribute('aria-label','动态分类');const originalFilter=E('cw-filter');
+ // Keep native keyboard selection; the segmented shortcuts share the same value.
+ originalFilter.options[0].text='全部';originalFilter.setAttribute('aria-label','筛选协作动态');filterBar.append(originalFilter);
+ for(const [key,label] of filterOptions.slice(1)){const b=make('button',label);b.type='button';b.dataset.logKind=key;b.onclick=()=>{originalFilter.value=key;render();};filterBar.append(b);}
+ logTitle.append(filterBar,live);
+ const inspector=E('cw-details'),configPanel=E('cw-model').closest('.cw-info'),params=make('div',undefined,'cw-card cw-info cw-tuning');
+ const tuningTitle=make('h4','参数设置');tuningTitle.prepend(icon('sliders'));params.append(tuningTitle);
+ const paramNames=['创作深度','风格贴合度','创新程度'],defaults=[80,90,60];
+ const sliders=paramNames.map((name,i)=>{const l=make('label'),span=make('span',name),r=make('input'),o=make('output');r.type='range';r.min='0';r.max='100';r.step='5';r.setAttribute('aria-label',name);l.append(span,r,o);params.append(l);
+  r.addEventListener('input',()=>{const d=getState(),v=(d.controls[selected]||defaults).slice();v[i]=Number(r.value);d.controls[selected]=v;o.textContent=v[i]+'%';changed();});return [r,o];});
+ configPanel.before(params);E('cw-settings').append(configPanel);
+ function instructions(d,k){const text=d.notes[k]||'',v=d.controls[k]||defaults;return v ? (text.slice(0,3850)+(text?'\n':'')+paramNames.map((n,i)=>n+'：'+v[i]+'%').join('；')) : text;}
+ const estimate=make('div',undefined,'cw-card cw-info cw-meter');const meterTitle=make('h4','本次调用');meterTitle.prepend(icon('clock'));const meterValue=make('p',undefined,'cw-subtle');estimate.append(meterTitle,meterValue);inspector.append(estimate);
+ const outputLink=make('button','查看完整输出 →','cw-view-output');outputLink.type='button';outputLink.onclick=()=>{setSide('output');render();};E('cw-snippet').after(outputLink);
  function goField(id){if(id==='premise')setView('flow');else setView('files');const n=E(id);n.focus();n.scrollIntoView({block:'nearest'});}
  function choose(k){if(!roles[k])return;selected=k;setSide('details');render();if(matchMedia('(max-width:960px)').matches)E('cw-role-name').scrollIntoView({block:'start'});}
- for(const [k,[name,glyph]] of Object.entries(roles)){const b=make('button');b.type='button';b.dataset.cwRole=k;b.setAttribute('aria-pressed','false');const t=make('span',name,'cw-agent-title');b.append(icon(glyph),t);b.onclick=()=>choose(k);E('cw-agents').append(b);}
+ for(const [k,[name,glyph,summary]] of Object.entries(roles)){const b=make('button');b.type='button';b.dataset.cwRole=k;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed','false');const t=make('span',name,'cw-agent-title');b.append(icon(glyph),t,make('span',summary,'cw-agent-copy'));b.onclick=()=>choose(k);E('cw-agents').append(b);}
  for(const [name,glyph,id] of steps){const b=make('button',undefined,'cw-step');b.type='button';b.dataset.cwField=id;const t=make('span',undefined,'cw-step-title');t.append(icon(glyph),make('span',name));b.append(t,make('small','待输入'));b.onclick=()=>goField(id);E('cw-pipeline').append(b);}
  function render(){
   if(root.hidden)return;if(lastProject!==project){lastProject=project;selected='character';setView('flow');setSide('details');}
@@ -58,12 +98,15 @@
    b.onchange=()=>{extraCtx.set(project,{...(extraCtx.get(project)||{}),[key]:b.checked});schedule();};l.append(b,document.createTextNode('附上'+title),make('span',text.length.toLocaleString()+' 字符'));ctx.append(l);}
   if(document.activeElement!==E('cw-instructions'))E('cw-instructions').value=d.notes[selected]||'';
   E('cw-snippet').textContent=rec?rec.text.slice(0,115)+(rec.text.length>115?'…':''):'暂无输出';
-  E('cw-output-text').textContent=rec?.text||'尚无输出文档。';
+  E('cw-output-text').textContent=rec?.text||'尚无输出文档。';outputLink.hidden=!rec;
+  const weights=d.controls[selected]||defaults;sliders.forEach(([r,o],i)=>{if(document.activeElement!==r)r.value=weights[i];o.textContent=weights[i]+'%';});
+  const total=[c.synopsis,c.outline,c.draft,c.world,c.people,instructions(d,selected)].reduce((n,v)=>n+Array.from(v||'').length,0);
+  meterValue.textContent='输入 '+total.toLocaleString()+' 字符 · 1 次请求';
   E('cw-download').disabled=!rec;E('cw-apply').disabled=!rec||rec.applied||!!activity;E('cw-run').disabled=!!activity;
   E('cw-run').textContent=status(selected)==='active'?'运行中…':rec?'重新运行':'运行此角色';
   E('cw-apply').textContent=rec?.applied?'已采纳':selected==='planner'?'采纳为大纲':selected==='audio_script'?'送入文稿台':'采纳到审稿意见';
   E('cw-model').textContent='模型：'+(value('model-'+info[4])||'服务端默认')+' · 单次手动调用';
-  const f=E('cw-filter').value;list(E('cw-log'),d.events.filter(r=>f==='all'||r.kind===f).slice(0,6),f==='all'?'暂无运行记录':'暂无记录');
+  const f=E('cw-filter').value;filterBar.dataset.active=f;for(const b of filterBar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(f===b.dataset.logKind));list(E('cw-log'),d.events.filter(r=>f==='all'||r.kind===f).slice(0,6),f==='all'?'暂无运行记录':'暂无记录');
   list(E('cw-history'),d.events.filter(r=>r.role===selected).slice(0,12),'该角色还没有运行记录。');
  }
  function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render();});}
@@ -73,7 +116,7 @@
   if(c.synopsis.length>30000||c.outline.length>100000||c.draft.length>100000)throw Error('所选文稿过长，请先拆分章节或缩短输入。');
   const hasOutput=!!getState(owner).outputs[k];
   if(!confirm('将显示的上下文发送给已配置的写作服务，运行「'+roles[k][0]+'」一次。'+(hasOutput?'本次结果将替换该角色的上次输出。':'')+'继续吗？'))return;
-  const request={stage:'specialist',specialist:k,synopsis:c.synopsis,outline:c.outline,draft:c.draft,world:c.world,people:c.people,constraints:getState(owner).notes[k]||'',model:value('model-'+roles[k][4])};busy.set(owner,{key:k,type:'specialist'});render();note('正在运行'+roles[k][0]+'…');
+  const request={stage:'specialist',specialist:k,synopsis:c.synopsis,outline:c.outline,draft:c.draft,world:c.world,people:c.people,constraints:instructions(getState(owner),k),model:value('model-'+roles[k][4])};busy.set(owner,{key:k,type:'specialist'});render();note('正在运行'+roles[k][0]+'…');
   try{const out=await api('/api/write',request);if(typeof out.text!=='string'||!out.text)throw Error('没有取得可用的智能体输出。');
     if(owner!==project){download('协作结果-'+roles[k][0]+'.txt',out.text,'text/plain;charset=utf-8');note('项目已切换。结果已单独导出，未写入当前项目。');return;}
     getState(owner).outputs[k]={text:out.text,model:String(out.model||''),at:Date.now(),applied:false,stamp:stamp(c)};add(owner,'result',roles[k][0]+'返回了 '+out.text.length+' 字符，等待审阅。',k);changed();stash();note('专项审阅已完成，尚未改变文稿。');
@@ -81,7 +124,7 @@
  }
  // Parallel group jobs are always explicitly launched by the operator. A group
  // snapshots the disclosed context once and sends at most two requests at a time.
- const launch=make('button','并行协作');launch.id='cw-batch-open';launch.type='button';launch.setAttribute('aria-haspopup','dialog');E('cw-agents').previousElementSibling.append(launch);
+ const launch=make('button','并行协作');launch.id='cw-batch-open';launch.type='button';launch.setAttribute('aria-haspopup','dialog');teamCard.querySelector('.cw-card-title').append(launch);
  const dialog=make('dialog',undefined,'cw-batch-dialog');dialog.id='cw-batch-dialog';dialog.setAttribute('aria-labelledby','cw-batch-title');
  const heading=make('h3','并行协作');heading.id='cw-batch-title';const description=make('p','选择角色（最多同时运行两项）','cw-subtle');
  const group=make('fieldset');group.append(make('legend','参与角色'));const picks=[];
@@ -99,7 +142,7 @@
    const owner=project,c=context();if(!(c.synopsis||c.outline||c.draft))throw Error('先提供创作目标、章节或已有草稿。');
    if(c.synopsis.length>30000||c.outline.length>100000||c.draft.length>100000)throw Error('文稿过长，请缩短输入或分章处理。');
    const pending=[...keys],results={},job={type:'batch',active:new Set(),queued:new Set(keys)},signature=stamp(c);
-   const requests=Object.fromEntries(keys.map(k=>[k,{stage:'specialist',specialist:k,synopsis:c.synopsis,outline:c.outline,draft:c.draft,world:c.world,people:c.people,constraints:getState(owner).notes[k]||'',model:value('model-'+roles[k][4])}]));
+   const requests=Object.fromEntries(keys.map(k=>[k,{stage:'specialist',specialist:k,synopsis:c.synopsis,outline:c.outline,draft:c.draft,world:c.world,people:c.people,constraints:instructions(getState(owner),k),model:value('model-'+roles[k][4])}]));
    let successes=0;busy.set(owner,job);render();note('正在并行审阅 '+keys.length+' 项，最多同时运行两项…');
    async function worker(){while(pending.length){
      const k=pending.shift();job.queued.delete(k);job.active.add(k);schedule();

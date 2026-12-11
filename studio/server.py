@@ -161,7 +161,7 @@ class Studio:
             if not isinstance(library, dict):
                 raise ValueError("项目档案格式无效。")
             project["library"] = {k: string(library[k], 60_000, "项目档案")
-                                  for k in ("world", "people", "assets", "notes") if k in library}
+                                  for k in ("world", "people", "assets", "notes", "settings") if k in library}
 
         with self.lock:
             dest = self.filename("projects", key)

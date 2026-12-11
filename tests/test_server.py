@@ -78,7 +78,8 @@ class ServerFlow(unittest.TestCase):
         imported = self.api("/api/import", {"filename":"original.txt","data":base64.b64encode(sample.encode()).decode()})
         chapters = self.api("/api/split", {"text": imported["text"]})["chapters"]
         self.assertEqual(len(chapters), 2, chapters)
-        saved = self.api("/api/project", {"project":{"title":"The Lantern","text":sample,"chapters":chapters,"cast":{}}})["project"]
+        saved = self.api("/api/project", {"project":{"title":"The Lantern","text":sample,"chapters":chapters,"cast":{},"library":{"settings":"城市钟楼的规则","unknown":"discard"}}})["project"]
+        self.assertEqual(saved["library"], {"settings": "城市钟楼的规则"})
         self.stop()
         self.launch()
         self.assertEqual(self.api("/api/projects/" + saved["id"])["project"], saved)
