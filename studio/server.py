@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import audio, story
+from . import audio, story, sound
 
 MAX_BODY = 36 * 1024 * 1024
 STATIC = Path(__file__).with_name("static")
@@ -127,6 +127,8 @@ class Studio:
                 if len(seen_segments) > 20_000 or total_chars > 4_000_000:
                     raise ValueError("文本超过单个项目上限。")
                 segments.append({"id": sid, "text": spoken, "speaker": string(seg.get("speaker") or "narrator", 120, "角色"), "voice": string(seg.get("voice") or "", 150, "声线")})
+                if seg.get("sound"):
+                    segments[-1]["sound"] = sound.segment(seg["sound"])
             clean_chapters.append({"id": chapter_id, "title": string(chapter.get("title") or f"第 {len(clean_chapters) + 1} 章", 300, "章节名"), "segments": segments})
         writing = incoming.get("writing", {})
         if not isinstance(writing, dict) or not isinstance(writing.get("models", {}), dict):
@@ -135,9 +137,29 @@ class Studio:
         for name in ("premise", "length", "outline", "draft", "review", "revision", "outline_review", "outline_revised"):
             if name in writing:
                 clean_writing[name] = string(writing[name], 2_000_000, "创作内容")
+        if "collaboration" in writing:
+            # Bounded JSON text; the UI re-validates each stored role and
+            # renders results as text, never as markup or executable data.
+            raw_collab = string(writing["collaboration"], 1_000_000, "协作记录")
+            try:
+                valid_collab = json.loads(raw_collab)
+            except (ValueError, RecursionError):
+                raise ValueError("协作记录不是有效 JSON。") from None
+            if not isinstance(valid_collab, dict):
+                raise ValueError("协作记录必须是对象。")
+            clean_writing["collaboration"] = raw_collab
         if "models" in writing:
             clean_writing["models"] = {name: string(writing["models"][name], 240, "阶段模型") for name in ("outline", "draft", "review", "revise", "outline_review", "outline_revise") if name in writing["models"]}
         project = {"id": key, "title": title, "text": source, "cast": clean_cast, "chapters": clean_chapters, "writing": clean_writing}
+        if incoming.get("sound"):
+            project["sound"] = sound.tracks(incoming["sound"])
+        if incoming.get("library"):
+            library = incoming["library"]
+            if not isinstance(library, dict):
+                raise ValueError("项目档案格式无效。")
+            project["library"] = {k: string(library[k], 60_000, "项目档案")
+                                  for k in ("world", "people", "assets", "notes") if k in library}
+
         with self.lock:
             dest = self.filename("projects", key)
             if dest.exists():
@@ -224,9 +246,9 @@ class Studio:
                 return {**obj, "status": "running"}
             return obj
 
-    def schedule(self, title, fmt, chapters, *, imported=False):
-        if not isinstance(fmt, str) or fmt.lower() not in ("m4b", "wav"):
-            raise ValueError("请选择 M4B 或 WAV。")
+    def schedule(self, title, fmt, chapters, *, imported=False, beds=()):
+        if not isinstance(fmt, str) or fmt.lower() not in ("m4b", "wav", "mp3"):
+            raise ValueError("请选择 M4B、WAV 或 MP3。")
         fmt = fmt.lower()
         total = sum(len(parts) for name, parts in chapters)
         if not total:
@@ -240,10 +262,10 @@ class Studio:
             self.running.add(key)
             obj = {"id": key, "status": "queued", "done": 0, "total": total, "error": "", "url": ""}
             atomic_json(self.filename("jobs", key), obj)
-            self.pool.submit(self.run, key, signal, title, fmt, chapters, imported)
+            self.pool.submit(self.run, key, signal, title, fmt, chapters, imported, beds)
         return obj
 
-    def run(self, key, signal, title, fmt, chapters, imported):
+    def run(self, key, signal, title, fmt, chapters, imported, beds):
         done = 0
         try:
             self.update(key, status="running")
@@ -256,8 +278,8 @@ class Studio:
                     if imported:
                         files.append(part)
                     else:
-                        text, voice = part
-                        files.append(audio.synthesize(text, voice, self.data / "cache", self.tts))
+                        text, voice, settings = part
+                        files.append(audio.synthesize(text, voice, self.data / "cache", {**self.tts, **settings}))
                     done += 1
                     self.update(key, done=done)
                 if files:
@@ -265,7 +287,7 @@ class Studio:
             if signal.is_set():
                 raise InterruptedError()
             target = self.data / "exports" / (key + "." + fmt)
-            audio.export_book(results, target, title)
+            audio.export_book(results, target, title, beds=beds)
             if signal.is_set():
                 target.unlink(missing_ok=True)
                 raise InterruptedError()
@@ -282,18 +304,32 @@ class Studio:
     def render(self, obj):
         project = self.project(obj.get("project_id"))
         cast = project["cast"]
+        tracks = sound.tracks(project.get("sound", {}))
+        beds = [(self.upload_path(t["clip"]), sound.gain(tracks,k)) for k,t in tracks.items() if k in ("music","ambience") and t.get("clip") and sound.gain(tracks,k)>-120]
         chapters = []
+        requested = obj.get("chapter_id")
+        if requested is not None:
+            string(requested, 120, "章节编号", required=True)
+            if not any(ch["id"] == requested for ch in project["chapters"]):
+                raise ValueError("当前项目中没有这个章节。")
         for chapter in project["chapters"]:
+            if requested is not None and requested != chapter["id"]:
+                continue
             parts = []
             for seg in chapter["segments"]:
                 voice = seg["voice"] or cast.get(seg["speaker"]) or cast.get("narrator") or "default"
-                for piece in text_chunks(seg["text"]):
-                    parts.append((piece, voice))
+                chunks = list(text_chunks(seg["text"]))
+                for i,piece in enumerate(chunks):
+                    settings = sound.segment(seg.get("sound", {}))
+                    if i: settings.pop("lead", None)
+                    if i+1<len(chunks): settings.pop("tail", None)
+                    settings["gain"] = sound.gain(tracks,"narration" if seg["speaker"]=="narrator" else "dialogue")
+                    parts.append((piece, voice, settings))
                     if len(parts) > 20_000:
                         raise ValueError("单章片段过多。")
             if parts:
                 chapters.append((chapter["title"], parts))
-        return self.schedule(project["title"], obj.get("format", "m4b"), chapters)
+        return self.schedule(project["title"], obj.get("format", "m4b"), chapters, beds=beds)
 
     def assemble(self, obj):
         title = string(obj.get("title", "有声书"), 300, "标题")
@@ -311,7 +347,7 @@ class Studio:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AudioBookStudio/1.0.0"
+    server_version = "AudioBookStudio/1.1.0"
     protocol_version = "HTTP/1.0"
 
     def finish_response(self, status, size, kind, extra=()):
@@ -394,8 +430,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/voices":
                 return self.json({"voices": audio.voices(s.tts)})
             if path == "/api/config":
-                return self.json({"version": "1.0.0", "tts": s.tts["provider"], "writing": bool(os.getenv("STORY_BASE_URL") and os.getenv("STORY_MODEL")), "ffmpeg": bool(shutil.which("ffmpeg"))})
-            match = re.fullmatch(r"/media/(cache|exports)/([a-f0-9]{32,64}\.(?:m4b|wav))", path)
+                return self.json({"version": "1.1.0", "tts": s.tts["provider"], "writing": bool(os.getenv("STORY_BASE_URL") and os.getenv("STORY_MODEL")), "ffmpeg": bool(shutil.which("ffmpeg"))})
+            match = re.fullmatch(r"/media/(cache|exports)/([a-f0-9]{32,64}\.(?:m4b|wav|mp3))", path)
             if match:
                 return self.file(s.data / match[1] / match[2], download=match[1] == "exports")
             name = "index.html" if path == "/" else path.removeprefix("/static/").lstrip("/")
@@ -443,10 +479,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/preview":
                 text = string(obj.get("text", ""), 800, "试听文本", required=True)
                 voice = string(obj.get("voice") or "default", 150, "声线")
-                clip = audio.synthesize(text, voice, s.data / "cache", s.tts)
-                return self.json({"url": "/media/cache/" + clip.name})
+                settings = sound.segment(obj.get("sound", {}))
+                settings["gain"] = sound.number(obj.get("gain",0), -120, 6, "声轨增益")
+                clip = audio.synthesize(text, voice, s.data / "cache", {**s.tts, **settings})
+                return self.json({"url": "/media/cache/" + clip.name, **audio.peaks(clip)})
             if path == "/api/render":
                 return self.json({"job": s.render(obj)})
+            if path == "/api/track-info":
+                return self.json(audio.asset_peaks(s.upload_path(obj.get("clip"))))
             if path == "/api/audio-upload":
                 return self.json({"clip": s.upload(obj)})
             if path == "/api/assemble":

@@ -1,0 +1,149 @@
+/* Chapter views are *slices of the exact source*. Editing never silently
+   regenerates the separately-cast script, nor rewrites an adjacent chapter. */
+(() => {
+  'use strict';
+  const pane = document.getElementById('pane-scripts');
+  if (!document.getElementById('author-cards')) return;
+  const g = id => document.getElementById(id);
+  const raw=g('source-text'), body=g('author-body'), dialog=g('author-dialog');
+  const tasks=[
+    ['剧情建议','从线索、冲突和转折入手，给这一章找出可走的方向。','review','基于正文提出三条不同的剧情发展建议，每条解释如何回应已有线索。不要改写正文。','M3 7 12 2l9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5'],
+    ['人物一致性','核对人物的动机、说话方式和前后行为。','review','检查本章人物的行为、动机和语言是否自洽。仅列出有文本依据的问题与改善建议。','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2z'],
+    ['语气优化','调整叙述节奏，保留原有情节和作者的语气。','revise','在不改变事实、人物和叙事视角的前提下，优化本章的节奏和表达。只输出修订后的正文。','M4 21l4-10L20 3l-2 10-9 5z M4 21l10-10'],
+    ['续写','沿着本章结尾续写一段，先预览，再决定是否加入。','draft','紧接给出的最后一段自然续写，不复述前文，不要标题。只输出新增段落。','M3 20l5-1L21 6l-4-4L4 15z M13 6l4 4 M3 22h17'],
+    ['改写','按你的要求修改段落，对照原文再决定是否采用。','revise','保持本章人物与事件不变，改写叙述，使场景更有画面感。只输出替代正文。','M21 4v6h-6 M3 20v-6h6 M20 9a8 8 0 0 0-14-4 M4 15a8 8 0 0 0 14 4'],
+    ['下一步建议','找出待回收的伏笔，列出下一章值得写的场景。','review','指出本章最值得推进的一条悬念，列出下一章的三个具体场景。不要替换正文。','M8 15a7 7 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3 M9 21h6']
+  ];
+  const svgNS='http://www.w3.org/2000/svg';
+  const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;};
+  const cn=/^第\s*[零〇○一二两三四五六七八九十百千万亿壹贰叁肆伍陆柒捌玖拾佰仟0-9０-９]+\s*[章回卷节部篇集幕](?:\s|[:：、.．·—–-]|$)/;
+  const en=/^(?:chapter|book|part|section)\s+(?:\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?=$|[\s.:—–-])/i;
+  const named=/^(?:序章|序言|楔子|引子|尾声|后记|终章|prologue|epilogue)(?:$|[\s:：—–-].*)/i;
+  let ranges=[], lastSource=null, owner=null, selected=0, whole=false, snapshot='', active=null, result='', basis=null, serial=0;
+  function parse(source) {
+    const a=[]; let start=0;
+    while(start<source.length){
+      const ix=source.indexOf('\n',start), end=ix<0?source.length:ix, line=source.slice(start,end).trim();
+      if(line.length<=140){
+        const md=line.match(/^#{1,3}\s+(.+?)\s*#*\s*$/), heading=md?md[1]:(cn.test(line)||en.test(line)||named.test(line)?line:null);
+        if(heading) a.push({title:heading,head:start,start:Math.min(end+1,source.length),end:source.length});
+      }
+      if(ix<0)break;start=end+1;
+    }
+    for(let i=0;i<a.length;i++){
+      let end=i+1<a.length?a[i+1].head:source.length;
+      // Preserve the exact separator including blank lines.
+      while(end>a[i].start&&source[end-1]==='\n')end--;
+      a[i].end=end;
+    }
+    if(a.length&&source.slice(0,a[0].head).trim())a.unshift({title:'正文',head:0,start:0,end:source.slice(0,a[0].head).trimEnd().length});
+    return a;
+  }
+  function scope(){return !whole&&ranges.length?ranges[selected]:null;}
+  const textCount=s=>s.replace(/\s/g,'').length;
+  const chartBox=pane.querySelector('.author-rhythm'),chartSwitch=node('button','情绪线索 ▾','author-chart-toggle');chartSwitch.type='button';chartSwitch.title='按段落中的情绪词估计，不是模型判断；点击查看段落长度';chartSwitch.setAttribute('aria-label','切换情绪线索和段落长度');chartBox.querySelector('small').replaceWith(chartSwitch);
+  let chartMode='emotion', day='',today=0;
+  function dayKey(){const d=new Date();return 'abs:author:daily:'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+  function daily(delta=0){const key=dayKey();if(key!==day){day=key;today=0;}try{today=Math.max(0,Number(localStorage.getItem(key))||0);}catch{}
+    if(delta){today=Math.max(0,today+delta);try{localStorage.setItem(key,String(today));}catch{}}return today;}
+  function manualDelta(now,before){daily(textCount(now)-textCount(before));}
+  function wordsScore(s){let up=(s.match(/微笑|欢喜|放心|希望|欣喜|欣慰|愉快|快乐|明朗|安心|轻松|高兴|开怀|平静|喜悦|smil(?:e|ed)|hope|joy|relief/gi)||[]).length;
+    let down=(s.match(/不安|难过|忧虑|哭泣|沉重|悲伤|绝望|害怕|愤怒|焦虑|孤独|紧张|担心|恐惧|失落|忧伤|fear|afraid|grief|sorrow|anger/gi)||[]).length;return (up-down)/(1+up+down);}
+  const goalLbl=pane.querySelector('.author-goal label');goalLbl.firstChild.textContent='今日进度 ';goalLbl.title='在这个浏览器中手动输入的净字数；导入文稿与 AI 应用不计入。目标可点击修改。';
+  g('author-target').setAttribute('aria-label','每日写作目标字数');
+  chartSwitch.onclick=()=>{chartMode=chartMode==='emotion'?'length':'emotion';chartSwitch.textContent=(chartMode==='emotion'?'情绪线索':'段落长度')+' ▾';stats(snapshot);};
+  function stats(txt){
+    const count=textCount(txt),target=Math.max(1,Math.min(Number(g('author-target').value)||3000,1000000)),written=daily(),r=Math.round(written/target*100);
+    g('author-charstat').textContent=count.toLocaleString()+' 字';g('author-duration').textContent=count?'约 '+Math.ceil(count/240)+' 分钟':'0 分钟';
+    g('author-ratio').textContent=written.toLocaleString()+' 字 · '+r+'%';g('author-progress').value=Math.min(r,100);
+    const svg=g('author-rhythm'), lines=txt.split(/\n+/).filter(x=>x.trim()), samples=[];
+    svg.setAttribute('aria-label',chartMode==='emotion'?'各段情绪词倾向估计，无命中时为中性；非模型判断':'各段落平均字数');
+    // Reduce a long book to at most 25 buckets; avoid spreading a huge array.
+    for(let i=0,n=Math.min(25,lines.length);i<n;i++){let sum=0,first=Math.floor(i*lines.length/n),last=Math.floor((i+1)*lines.length/n);for(let j=first;j<last;j++)sum+=chartMode==='emotion'?wordsScore(lines[j]):textCount(lines[j]);samples.push(sum/(last-first));}
+    const high=Math.max(1,...samples),y=n=>chartMode==='emotion'?13-n*11:24-n*20/high;svg.replaceChildren();
+    const path=document.createElementNS(svgNS,'polyline');path.setAttribute('points',samples.map((n,i)=>(3+124*i/Math.max(1,samples.length-1)).toFixed(1)+','+y(n).toFixed(1)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#73a1cc');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linejoin','round');svg.append(path);
+    if(samples.length){const c=document.createElementNS(svgNS,'circle');c.setAttribute('cx',samples.length===1?'3':'127');c.setAttribute('cy',String(y(samples.at(-1))));c.setAttribute('r','2.6');c.setAttribute('fill','#5086b9');svg.append(c);}
+  }
+  function refresh(){
+    if(owner!==project){whole=false;selected=chapterNo||0;owner=project;}
+    const s=raw.value;
+    if(s!==lastSource){ranges=parse(s);lastSource=s;}
+    selected=Math.max(0,Math.min(selected,ranges.length-1));
+    const c=scope(),t=c?s.slice(c.start,c.end):s; snapshot=t;
+    raw.hidden=!!c;body.hidden=!c;if(c&&body.value!==t)body.value=t;
+    const title=c?.title||((g('project-title').value!=='未命名有声书'&&g('project-title').value)||'新文稿');
+    g('author-heading').textContent=title;g('author-breadcrumb').textContent=c?c.title:'小说创作';
+    g('author-scope').textContent=c?'／ 第 '+(selected+1)+' 章':'／ 全文';
+    g('author-prev').disabled=!ranges.length||(!whole&&selected===0);g('author-next').disabled=!ranges.length||(!whole&&selected>=ranges.length-1);
+    g('author-scope-toggle').hidden=!ranges.length;g('author-scope-toggle').textContent=whole?'回到章节':'编辑全文';
+    stats(t);
+  }
+  function openChapter(ix,fromProject=true){
+    if(!Number.isInteger(ix)||ix<0)return;
+    refresh();
+    const ch=project.chapters[ix], target=fromProject&&ch ? (ranges[ix]?.title===ch.title ? ix : ranges.findIndex(r=>r.title===ch.title)) : ix;
+    if(fromProject&&ch&&target<0&&(ranges.length||ch.title!=='正文')){
+      // An imported cast-only chapter or renamed script may have no source.
+      chapterNo=ix;page=0;renderEditor();setTab('cast');note('此章没有同名的源文稿，已打开独立配音脚本。');return;
+    }
+    setTab('scripts');whole=false;selected=Math.max(0,target);refresh();
+    const match=fromProject&&ch ? ix : project.chapters.findIndex((c,i)=>c.title===ranges[target]?.title&&i===target);
+    if(match>=0){chapterNo=match;page=0;renderEditor();}body.scrollTop=0;
+    document.dispatchEvent(new CustomEvent('abs:author-chapter',{detail:{index:selected}}));
+  }
+  function createChapter(){
+    refresh();
+    const names=new Set([...ranges.map(r=>r.title),...project.chapters.map(c=>c.title)]);let n=Math.max(ranges.length,project.chapters.length)+1;
+    let title='第 '+n+' 章';while(names.has(title))title='第 '+(++n)+' 章';
+    raw.value+=(raw.value.trim()?'\n\n':'')+title+'\n';
+    project.chapters.push({id:uid(),title,segments:[]});
+    chapterNo=project.chapters.length-1;page=0;raw.dispatchEvent(new Event('input',{bubbles:true}));renderEditor();renderToc();updateCounts();openChapter(chapterNo);
+    body.focus();note('新章已建立。填写正文后，可通过「识别章节与段落」更新配音脚本。');
+  }
+  function commitText(next){
+    const c=scope(),src=raw.value;
+    if(c){if(lastSource!==src||src.slice(c.start,c.end)!==snapshot){refresh();note('原文已变动，已刷新章节。请重新编辑。',true);return false;}
+      // Empty chapter headings at EOF may have no line break after the title.
+      const separator=c.start>0&&src[c.start-1]!=='\n'&&next?'\n':'';
+      const after=src.slice(c.end); const trail=after&&!after.startsWith('\n')&&next&&!next.endsWith('\n')?'\n':'';
+      raw.value=src.slice(0,c.start)+separator+next+trail+after;
+    }else raw.value=next;
+    raw.dispatchEvent(new Event('input',{bubbles:true}));refresh();return true;
+  }
+  body.addEventListener('input',e=>{if(e.isTrusted)manualDelta(body.value,snapshot);commitText(body.value);});
+  raw.addEventListener('input',e=>{if(e.isTrusted){manualDelta(raw.value,lastSource||'');whole=true;}refresh();});g('project-title').addEventListener('input',refresh);
+  const observe=new MutationObserver(refresh);for(const id of ['counts','toc'])observe.observe(g(id),{childList:true});
+  g('author-prev').onclick=()=>openChapter(whole?0:selected-1,false);g('author-next').onclick=()=>openChapter(whole?0:selected+1,false);g('author-scope-toggle').onclick=()=>{whole=!whole;refresh();(whole?raw:body).focus();};
+  function focus(on){const paper=pane.querySelector('.author-paper'),enabled=on===undefined?!paper.classList.contains('is-focused'):!!on;paper.classList.toggle('is-focused',enabled);g('author-focus').setAttribute('aria-pressed',String(enabled));if(enabled)(raw.hidden?body:raw).focus();}
+  g('author-focus').onclick=()=>focus();document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open)focus(false);});
+  ['font','size','target'].forEach(k=>{
+    const n=g('author-'+k),key='abs:author:pref:'+k;try{const v=localStorage.getItem(key);if(v&&(k==='target'?/^\d{1,7}$/.test(v):Array.from(n.options).some(o=>o.value===v)))n.value=v;}catch{}
+    function change(){if(k==='target'){let v=Number(n.value);if(!Number.isFinite(v)||v<1||v>1000000){n.value=3000;}stats(snapshot);}else if(k==='size')pane.style.setProperty('--author-size',n.value+'px');else pane.style.setProperty('--au-font',n.value==='sans'?'system-ui,sans-serif':'"Songti SC","Noto Serif CJK SC","Noto Serif CJK JP","SimSun",Georgia,serif');try{localStorage.setItem(key,n.value);}catch{}}
+    n.addEventListener('change',change);change();
+  });
+  for(const task of tasks){
+    const b=node('button','','author-tool');b.type='button';b.setAttribute('aria-haspopup','dialog');const ico=document.createElementNS(svgNS,'svg');ico.setAttribute('viewBox','0 0 24 24');ico.setAttribute('aria-hidden','true');const p=document.createElementNS(svgNS,'path');p.setAttribute('d',task[4]);ico.append(p);
+    const label=node('span');label.append(node('b',task[0]),node('small',task[1]));b.append(ico,label,node('i','›'));b.onclick=()=>{
+      active=task;basis=null;result='';serial++;g('author-result-title').textContent=task[0];g('author-instructions').value=task[3];
+      const s=scope();g('author-result-info').textContent='范围：'+(s?s.title:'全文')+'。仅在点击下方按钮后，将本段正文与要求发送至已配置的模型；服务商可能收费。';g('author-result-state').textContent=!snapshot.trim()?'请先写入或导入正文。':config.writing?'结果在此预览，不会自动改稿。':'当前未配置写作模型。可继续本地写作；如需 AI，请配置 STORY_BASE_URL 和 STORY_MODEL 后重启服务。';
+      g('author-result').hidden=g('author-apply').hidden=g('author-take').hidden=true;g('author-generate').disabled=!snapshot.trim()||!config.writing;dialog.showModal();
+    };g('author-cards').append(b);
+  }
+  g('author-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{serial++;});
+  g('author-generate').onclick=async()=>{
+    refresh();const input=snapshot,task=active,token=++serial,curr=project,chapter=scope()?.head??-1,criteria=g('author-instructions').value.trim();
+    if(!input.trim()||!criteria){g('author-result-state').textContent='请先填写正文和本次要求。';return;}
+    const stage=task[2], models=readWriter().models, role=task===tasks[1]?'character':'planner';
+    const req=stage==='review' ? {stage:'specialist',specialist:role,draft:input,constraints:criteria,model:models[role==='character'?'review':'outline']||undefined}
+      : {stage,draft:stage==='draft'?'':input,outline:stage==='draft'?input:'',constraints:criteria,review:stage==='revise'?criteria:'',models,length:'short'};
+    const submit=g('author-generate');submit.disabled=true;g('author-result-state').textContent='正在等待模型返回…';result='';g('author-apply').hidden=g('author-take').hidden=g('author-result').hidden=true;
+    try{const response=await api('/api/write',req);if(token!==serial)return;result=String(response.text||'').trim();if(!result)throw Error('模型没有返回文本。');
+      basis={owner:curr,chapter,input};g('author-result').textContent=result;g('author-result').hidden=g('author-take').hidden=false;
+      g('author-apply').hidden=stage==='review';g('author-apply').textContent=stage==='draft'?'追加到本章':'替换本章正文';g('author-result-state').textContent=stage==='review'?'建议已生成，原文未修改。':'请核对结果，再决定是否应用。';
+    }catch(e){if(token===serial)g('author-result-state').textContent=e.message||'请求失败，请重试。';}finally{if(token===serial)submit.disabled=false;}
+  };
+  g('author-take').onclick=()=>{if(result)download(active[0]+'.txt',result,'text/plain;charset=utf-8');};
+  g('author-apply').onclick=()=>{refresh();if(!basis||basis.owner!==project||basis.chapter!==(scope()?.head??-1)||basis.input!==snapshot){g('author-result-state').textContent='文稿或所选章节已经变化。可以导出建议，但不会覆盖新内容。';g('author-apply').hidden=true;return;}
+    if(commitText(active[2]==='draft'?snapshot+'\n\n'+result:result)){dialog.close();note('已应用到原稿。已有配音脚本保持不变，可在确认后重新拆章。');}};
+  window.absAuthor={openChapter,createChapter,refresh,focus};refresh();
+})();

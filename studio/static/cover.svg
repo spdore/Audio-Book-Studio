@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+ <defs><linearGradient id="light" x2="0" y2="1"><stop stop-color="#dce4ec"/><stop offset="1" stop-color="#97abc1"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#aabacb"/><stop offset="1" stop-color="#344a63"/></linearGradient></defs>
+ <path fill="url(#light)" d="M0 0h100v120H0z"/><circle cx="70" cy="30" r="14" fill="#f0eee8" opacity=".75"/>
+ <path d="m0 61 26-24 15 14 10-8 20 16 13-12 16 17v18H0z" fill="#8a9eb2"/>
+ <path d="m0 76 22-11 16 9 35-19 27 13v52H0z" fill="url(#water)"/>
+ <path d="M0 84c19-5 32 3 51 2 18-2 22-5 49-3M16 93c27-3 34 3 57 0" fill="none" stroke="#e7edf2" opacity=".5" stroke-width="1.1"/>
+</svg>

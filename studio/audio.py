@@ -6,6 +6,8 @@ configuration belong to the operator's environment, never an imported book.
 
 from __future__ import annotations
 
+import array
+import sys
 import hashlib
 import ipaddress
 import json
@@ -24,6 +26,8 @@ import wave
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+
+from . import sound
 
 RATE = 24000
 WIDTH = 2
@@ -249,6 +253,18 @@ def synthesize(text: str, voice: str, cache_dir: Path, config: dict | None = Non
     if not math.isfinite(speed) or not .5 <= speed <= 2.0:
         raise AudioError("Speech speed must be between 0.5 and 2.0")
     options = [_tts_endpoint(config) if provider == "openai" else None, config.get("voice_revision", "")]
+    fx = sound.segment(config)
+    gain = sound.number(config.get("gain",0),-120,6,"增益")
+    filters = []
+    pitch = fx.get("pitch",0)
+    if pitch:
+        factor = 2**(pitch/12)
+        filters.extend([f"aresample={RATE}",f"asetrate={round(RATE*factor)}",f"aresample={RATE}",f"atempo={1/factor:.8f}"])
+    if fx.get("denoise"): filters.append(f"afftdn=nr={2+28*fx['denoise']:.3f}")
+    if gain: filters.append("volume=0" if gain<=-120 else f"volume={gain}dB")
+    if fx.get("lead"): filters.append(f"adelay={round(fx['lead']*1000)}:all=1")
+    if fx.get("tail"): filters.append(f"apad=pad_dur={fx['tail']}")
+    if filters: options += filters
     key = hashlib.sha256(json.dumps([CACHE_VERSION, text, provider, chosen, speed, options], ensure_ascii=False).encode()).hexdigest()
     directory = Path(cache_dir).resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -279,6 +295,8 @@ def synthesize(text: str, voice: str, cache_dir: Path, config: dict | None = Non
                 _remote_wav(text, chosen, config, speed, raw)
             if not raw.is_file() or not 0 < raw.stat().st_size < MAX_SYNTH_BYTES:
                 raise AudioError("Speech engine returned no sound, or the segment exceeded its limit")
+            if filters:
+                post_filter = ["-af", ",".join(([post_filter[1]] if post_filter else []) + filters)]
             _run([ff, "-v", "error", "-nostdin", "-xerror", "-protocol_whitelist", "file,pipe", "-f", _EXT[raw.suffix],
                   "-i", str(raw), "-map", "0:a:0", *post_filter, "-ar", str(RATE), "-ac", "1",
                   "-c:a", "pcm_s16le", "-fs", str(MAX_SYNTH_BYTES), str(canonical)])
@@ -335,7 +353,31 @@ def _copy_audio(source: Path, sink, scratch: Path, remaining: int, deadline: flo
     return size // WIDTH
 
 
-def export_book(chapters: list[tuple[str, list[Path]]], target: Path, title: str) -> Path:
+def peaks(path):
+    with wave.open(str(path),"rb") as w:
+        count=w.getnframes(); rate=w.getframerate()
+        if not count or w.getsampwidth()!=2 or w.getnchannels()!=1: raise AudioError("无效 PCM 格式")
+        out=[]; buckets=min(120,count)
+        for i in range(buckets):
+            size=(i+1)*count//buckets-i*count//buckets
+            # Bound per-bin reads: long imported clips sample a short window per bin.
+            w.setpos(i*count//buckets)
+            samples=array.array("h"); samples.frombytes(w.readframes(min(size,4096)))
+            if sys.byteorder!="little": samples.byteswap()
+            out.append(round(max(map(abs,samples),default=0)/32768,3))
+        return {"duration":count/rate,"peaks":out}
+
+def asset_peaks(path):
+    if _canonical_frames(path): return peaks(path)
+    # Decode a low-rate mono proxy with explicit demuxer and bounded decoded duration.
+    with tempfile.TemporaryDirectory() as temp:
+        proxy=Path(temp)/"proxy.wav"
+        _run([_tool("ffmpeg"),"-nostdin","-v","error","-protocol_whitelist","file,pipe","-f",_EXT[path.suffix.lower()],"-i",str(path),"-map","0:a:0","-c:a","pcm_s16le","-ar","1000","-ac","1","-t",str(MAX_CLIP_SECONDS+1),str(proxy)])
+        info=peaks(proxy)
+        if info["duration"]>MAX_CLIP_SECONDS: raise AudioError("素材超出时长限制")
+        return info
+
+def export_book(chapters: list[tuple[str, list[Path]]], target: Path, title: str, *, beds=()) -> Path:
     """Assemble ordered clips into M4B/AAC with chapter markers, or unchaptered PCM WAV.
 
     Imported WAV, MP3, FLAC, AAC, M4A/B, Ogg/Opus, AIFF and WebM audio can be mixed.
@@ -343,8 +385,8 @@ def export_book(chapters: list[tuple[str, list[Path]]], target: Path, title: str
     """
     target = Path(target).resolve()
     extension = target.suffix.lower()
-    if extension not in (".wav", ".m4b"):
-        raise AudioError("Choose .m4b or .wav for the output")
+    if extension not in (".wav", ".m4b", ".mp3"):
+        raise AudioError("Choose .m4b, .mp3 or .wav for the output")
     if not chapters or len(chapters) > 2000:
         raise AudioError("A book must have 1–2000 nonempty chapters")
     count = 0
@@ -381,6 +423,19 @@ def export_book(chapters: list[tuple[str, list[Path]]], target: Path, title: str
                 for p in paths:
                     frames += _copy_audio(Path(p).resolve(), sink, tmp, max_frames - frames, deadline)
                 meta.extend(["[CHAPTER]", f"TIMEBASE=1/{RATE}", f"START={start}", f"END={frames}", tag_for(name, f"-metadata:c:{index}")])
+        if beds:
+            args=[_tool("ffmpeg"),"-nostdin","-v","error","-f","s16le","-ar",str(RATE),"-ac","1","-i",str(raw)]
+            filters=[]
+            for i,(bed,level) in enumerate(beds,1):
+                level=sound.number(level,-120,6,"音轨增益")
+                args += ["-stream_loop","-1","-protocol_whitelist","file,pipe","-f",_EXT[bed.suffix.lower()],"-i",str(bed)]
+                filters.append(f"[{i}:a:0]volume={level}dB[b{i}]")
+            names="".join(f"[b{i}]" for i in range(1,len(beds)+1))
+            filters.append(f"[0:a]{names}amix=inputs={len(beds)+1}:duration=first:normalize=0,alimiter=limit=0.98:level=false:latency=true[m]")
+            mixed=tmp/"mixed.raw"
+            _run(args+["-filter_complex",";".join(filters),"-map","[m]","-ar",str(RATE),"-ac","1","-c:a","pcm_s16le","-f","s16le","-t",str(frames/RATE),str(mixed)],timeout=max(.1,deadline-time.monotonic()))
+            if mixed.stat().st_size!=frames*WIDTH: raise AudioError("混音样本数量与章节长度不符")
+            raw=mixed
         if extension == ".wav":
             with wave.open(str(output), "wb") as w, raw.open("rb") as samples:
                 w.setparams((1, WIDTH, RATE, frames, "NONE", "not compressed"))
@@ -388,6 +443,8 @@ def export_book(chapters: list[tuple[str, list[Path]]], target: Path, title: str
                     w.writeframesraw(chunk)
             if _canonical_frames(output) != frames:
                 raise AudioError("WAV export did not preserve the sample count")
+        elif extension == ".mp3":
+            _run([_tool("ffmpeg"),"-nostdin","-v","error","-f","s16le","-ar",str(RATE),"-ac","1","-i",str(raw),"-metadata","title="+title,"-c:a","libmp3lame","-b:a","320k","-ar","44100",str(output)],timeout=max(.1,deadline-time.monotonic()))
         else:
             metadata = tmp / "chapters.ffmeta"
             metadata.write_text("\n".join(meta)+"\n", encoding="utf-8")

@@ -115,8 +115,13 @@ def run():
                 loc("#write-full").click()
                 expect(loc("#revision")).to_have_value(re.compile("lantern"),timeout=12000)
                 assert len(Provider.calls)==6, Provider.calls
+                # A professional workbench separates the flow diagram and its editable documents.
+                tab_files = loc('[data-cw-view="files"]')
+                if tab_files.count(): tab_files.click()
                 loc('[data-stage="draft"]').click()
                 expect(loc("#feedback")).to_contain_text("结果已更新")
+                tab_flow = loc('[data-cw-view="flow"]')
+                if tab_flow.count(): tab_flow.click()
                 snap("02-writing-desktop.png")
                 # Import English manuscript: bundled Flite voices speak English only.
                 tab("scripts"); loc("#source-file").set_input_files({"name":"The Lighthouse.md","mimeType":"text/plain","buffer":EN.encode()})

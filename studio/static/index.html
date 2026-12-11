@@ -4,69 +4,180 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light"><title>有声工坊 · Audio Book Studio</title>
   <link rel="stylesheet" href="/static/app.css"><script defer src="/static/app.js"></script>
+<link rel="stylesheet" href="/static/author.css"><link rel="stylesheet" href="/static/collab.css"><link rel="stylesheet" href="/static/sound.css">
+<script defer src="/static/author.js"></script><script defer src="/static/collab.js"></script><script defer src="/static/sound.js"></script><script defer src="/static/studio.js"></script>
 </head>
 <body>
 <a class="skip" href="#workspace">跳到工作区</a>
-<aside class="rail">
-  <div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><rect x="0" y="10" width="5" height="20" rx="2"/><rect x="8" y="3" width="5" height="34" rx="2"/><rect x="16" y="8" width="5" height="24" rx="2"/><rect x="24" y="15" width="5" height="10" rx="2"/></svg><div>有声工坊<small>AUDIO BOOK STUDIO</small></div></div>
-  <div class="rail-label">工作台 / STUDIO</div>
-  <nav aria-label="制作模块">
-    <button type="button" data-tab="scripts" aria-current="page"><span>01</span>文稿与章节</button>
-    <button type="button" data-tab="writer"><span>02</span>创作与审稿</button>
-    <button type="button" data-tab="cast"><span>03</span>角色与配音</button>
-    <button type="button" data-tab="mix"><span>04</span>音频装订</button>
-  </nav>
-  <div class="local-label"><span class="dot"></span> 本机工作区 <small>LOCAL WORKSPACE</small></div>
+
+<header class="top">
+ <div class="app-identity"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#book"/></svg></span><div><strong>有声工坊</strong><span class="crumb"><span class="crumb-divider"> / </span><span id="crumb">小说创作</span></span></div></div>
+ <button type="button" class="search-control" id="studio-search" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#search"/></svg><span>搜索与跳转</span><kbd>⌘ / Ctrl K</kbd></button>
+ <div class="top-actions">
+  <span id="save-state" class="save-state" aria-live="polite">未保存</span>
+  <button type="button" id="studio-focus" title="专注模式" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#focus"/></svg><span>专注</span></button>
+ <details class="history-box" id="history-box"><summary title="版本历史" aria-label="版本历史"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#history"/></svg><span>版本历史</span></summary><div class="history-menu"><div class="inline"><select id="history-list" aria-label="可恢复版本"><option value="">先保存项目，再查看历史版本</option></select><button id="restore-history" type="button">恢复选中版本</button></div><p class="hint">保留最近 10 个不同版本。恢复前可以先保存现在的修改。</p></div></details>
+  <button type="button" id="studio-notes" data-library="notes" title="项目批注" aria-label="项目批注"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#comment"/></svg></button>
+  <button type="button" id="save" class="primary"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#check"/></svg><span>保存项目</span></button>
+ </div>
+</header>
+<div class="frame">
+<aside class="rail" aria-label="项目侧栏">
+ <div class="project-card"><img src="/static/cover.svg" width="47" height="57" alt=""><div>
+ <label class="sr" for="project-title">当前项目名称</label><input id="project-title" value="未命名有声书" maxlength="120" title="项目名称">
+ <span id="counts">0 章 · 0 段</span></div></div>
+ <div class="project-switch"><label class="sr" for="projects">打开项目</label><select id="projects"><option value="">打开项目…</option></select><button type="button" id="new-project" title="新建项目" aria-label="新建项目"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#plus"/></svg></button></div>
+ <div class="rail-label">工作区</div>
+ <nav aria-label="制作模块"><button type="button" data-tab="scripts"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#file"/></svg><span>小说创作</span></button><button type="button" data-tab="writer"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#network"/></svg><span>协作中心</span></button><button type="button" data-tab="cast"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#wave"/></svg><span>音频工作台</span></button><button type="button" data-tab="mix"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#share"/></svg><span>装订与导出</span></button></nav>
+ <div class="rail-resources" aria-label="项目档案"><div class="rail-label">项目档案</div>
+ <button type="button" data-library="world"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#world"/></svg><span>世界观</span></button><button type="button" data-library="people"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#person"/></svg><span>人物设定</span></button><button type="button" data-library="outline"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#list"/></svg><span>大纲</span></button><button type="button" data-library="assets"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#folder"/></svg><span>素材备忘</span></button></div>
+ <div class="rail-chapters"><div class="rail-heading"><h2>章节目录</h2><button type="button" class="quiet" id="rail-add-chapter" title="新建章节" aria-label="新建章节"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#plus"/></svg></button></div>
+ <div id="chapter-nav"></div></div>
+ <div class="rail-foot"><button type="button" class="quiet" id="studio-help"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#help"/></svg><span>帮助与快捷键</span></button><span class="local-label"><span class="dot"></span>本机工作区</span></div>
 </aside>
-<div class="app">
-<header class="top"><span class="crumb">制作台 <i>/</i> <strong id="crumb">文稿与章节</strong></span><div class="top-actions"><label class="sr" for="projects">打开项目</label><select id="projects"><option value="">打开项目…</option></select><button type="button" id="new-project">新建</button><button type="button" id="save" class="primary">保存项目</button></div></header>
 <main id="workspace" tabindex="-1">
-  <div class="hero"><div><div class="kicker" id="kicker">MANUSCRIPT / 01</div><h1 id="page-title">文稿与章节</h1><p id="subtitle">从一篇现成的小说开始。保留原文，把章节送到演播台。</p></div><div class="hero-index" id="hero-index" aria-hidden="true">01<span>/04</span></div></div>
-  <div class="projectbar"><div><label for="project-title">当前项目</label><input id="project-title" value="未命名有声书" maxlength="120"></div><span id="save-state">未保存</span><span id="counts">0 章 · 0 段</span></div>
-  <details class="history-box" id="history-box"><summary>项目保存历史</summary><div class="inline"><select id="history-list" aria-label="可恢复版本"><option value="">先保存项目，再查看历史版本</option></select><button id="restore-history" type="button">恢复选中版本</button></div><p class="hint">保留最近 10 个不同版本。恢复前可以先把当前修改保存为一个版本。</p></details>
+ <div class="workspace-head sr"><div><h1 id="page-title">小说创作</h1><p id="subtitle"></p></div><span id="kicker" hidden></span><span id="hero-index" hidden>01<span>/04</span></span></div>
+
   <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
-  <section id="pane-scripts" aria-label="文稿与章节">
-    <div class="columns"><div class="panel"><div class="panel-head"><div><div class="eyebrow">SOURCE TEXT</div><h2>原始文稿</h2></div><button id="use-example" type="button" class="quiet">载入原创示例</button></div>
-    <label class="drop" id="drop-text"><strong>导入本地文稿</strong><span>选择或拖入 TXT、Markdown、EPUB</span><input type="file" id="source-file" accept=".txt,.md,.markdown,.epub" aria-label="选择文稿文件"></label>
-    <label for="source-text">正文 <small id="text-count">0 字符</small></label><textarea id="source-text" rows="12" placeholder="也可以直接粘贴小说，例如：&#10;第一章 海风&#10;旁白：港口刚刚醒来。&#10;小满：你听见钟声了吗？"></textarea>
-    <div class="actions"><button id="split" class="primary" type="button">识别章节与段落</button><button id="single-narrator" type="button">整篇旁白朗读</button><button id="save-text" type="button">导出原文</button></div>
-    <p class="hint">拆章不会改写原文。已有配音标注时，重新拆章会先询问是否替换。</p></div>
-    <div class="panel"><div class="panel-head"><div><div class="eyebrow">CONTENTS</div><h2>章节目录</h2></div></div><div id="toc"></div>
-    <div class="actions"><button id="to-cast" type="button">进入角色与配音 →</button></div><hr>
-    <h3>工程交换</h3><p class="hint">导出或导入项目 JSON，保留章节、段落、角色和声线。音频文件不包含在内。</p>
-    <div class="actions"><button type="button" id="export-json">导出 JSON</button><label class="button file-button">导入 JSON<input id="import-json" type="file" accept=".json,application/json" aria-label="导入项目 JSON"></label></div>
+  <section id="pane-scripts" aria-label="文稿与章节" class="author-pane">
+  <div class="author-spread">
+    <article class="author-paper" aria-label="小说创作">
+      <div class="author-toolbar">
+        <div class="author-navpair"><button type="button" id="author-prev" title="上一章" aria-label="上一章"><span aria-hidden="true">‹</span></button><button type="button" id="author-next" title="下一章" aria-label="下一章"><span aria-hidden="true">›</span></button></div>
+        <strong id="author-breadcrumb">小说创作</strong>
+        <div class="author-type"><label class="sr" for="author-font">文字样式</label><select id="author-font"><option value="serif">书稿体</option><option value="sans">无衬线</option></select><label class="sr" for="author-size">字号</label><select id="author-size"><option value="16">16 px</option><option value="18" selected>18 px</option><option value="20">20 px</option><option value="22">22 px</option></select><button type="button" id="author-focus" aria-pressed="false" title="专注模式，Esc 退出" aria-label="专注模式"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
+      </div>
+      <div class="author-sheet">
+        <div class="author-overline"><span class="author-blue-dot"></span> 文稿编辑 <span id="author-scope">／ 全文</span></div>
+        <h2 id="author-heading">新文稿</h2>
+        <label class="sr" for="source-text">全书原始文稿</label><textarea spellcheck="false" id="source-text" rows="12" placeholder="在这里写下第一段故事，或从下方导入现成的小说。"></textarea>
+        <label class="sr" for="author-body">当前章节正文</label><textarea spellcheck="false" id="author-body" rows="12" hidden></textarea>
+      </div>
+      <div class="author-paper-foot"><button type="button" id="author-scope-toggle" hidden>编辑全文</button><label id="drop-text" class="author-import"><svg viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 16V3m-5 5 5-5 5 5"/></svg>导入文稿<input type="file" id="source-file" accept=".txt,.md,.markdown,.epub" aria-label="选择文稿文件"></label><button type="button" id="use-example">载入原创示例</button><button id="split" type="button">识别章节与段落</button></div>
+    </article>
+    <aside class="author-assistant" aria-label="AI 创作助手">
+      <div class="author-assistant-title"><span aria-hidden="true">✦</span><h2>AI 创作助手</h2></div>
+      <div class="author-cards" id="author-cards"></div>
+      <p class="author-footnote">建议先预览，未经确认不会改动文稿。</p>
+    </aside>
+  </div>
+  <div class="author-stats" aria-label="写作统计">
+    <div><small>✎　正文字数</small><strong id="author-charstat">0 字</strong></div>
+    <div><small>◷　预计朗读</small><strong id="author-duration">0 分钟</strong></div>
+    <div class="author-rhythm"><small>段落长度</small><svg id="author-rhythm" viewBox="0 0 130 26" role="img" aria-label="各段落字数变化"></svg></div>
+    <div class="author-goal"><label for="author-target">本章目标 <span id="author-ratio">0%</span></label><div><input id="author-target" type="number" value="3000" min="1" max="1000000" aria-label="本章目标字数"><span>字</span><progress id="author-progress" max="100" value="0" aria-label="目标完成率"></progress></div></div>
+  </div>
+  <div class="author-transfer" aria-label="文稿工具"><span id="text-count">0 字符</span><button id="to-cast" type="button">进入角色与配音 →</button><button id="single-narrator" type="button">整篇旁白朗读</button><button id="save-text" type="button">导出原文</button><button id="export-json" type="button">导出 JSON</button><label class="author-import">导入 JSON<input id="import-json" type="file" accept=".json,application/json" aria-label="导入项目 JSON"></label></div>
+  <details class="author-directory"><summary>章节清单与配音入口</summary><p class="hint">重新拆章会替换现有配音标注。仅编辑原文不会自动覆盖配音脚本。</p><div id="toc"></div></details>
+  <dialog id="author-dialog" aria-labelledby="author-result-title">
+    <div class="author-dialog-top"><div><span class="author-overline">AI 创作助手</span><h2 id="author-result-title"></h2></div><button id="author-close" type="button" aria-label="关闭建议">×</button></div>
+    <p id="author-result-info"></p><label for="author-instructions">本次要求</label><textarea id="author-instructions" rows="2" maxlength="3000"></textarea>
+    <p id="author-result-state" role="status" aria-live="polite"></p><pre id="author-result" hidden></pre>
+    <div class="author-result-actions"><button type="button" id="author-apply" hidden>应用到正文</button><button type="button" id="author-take" hidden>导出建议</button><button type="button" id="author-generate" class="primary">请求建议</button></div>
+  </dialog>
+</section>
+  <section id="pane-writer" aria-label="多智能体协作中心" hidden>
+<div class="cw">
+  <div class="cw-main">
+    <div class="cw-top"><strong>协作中心 <span>／</span> 多智能体协同</strong><div class="cw-views" aria-label="协作视图"><button data-cw-view="flow" aria-pressed="true">协作流程</button><button data-cw-view="files" aria-pressed="false">任务文档</button><button data-cw-view="settings" aria-pressed="false">协作设置</button></div></div>
+    <div class="cw-heading"><h2>多智能体协作中心</h2><p>从创作目标到定稿，让不同编辑分工协作，逐项审阅每次输出。</p></div>
+    <div id="cw-flow">
+      <div class="cw-card cw-flow-card">
+        <div class="cw-card-title"><h3><i data-cw-icon="flow"></i>章节创作流水线</h3><span id="cw-pipe-state" class="cw-tag">待开始</span></div>
+        <div id="cw-pipeline" class="cw-pipeline"></div>
+        <div class="cw-brief"><label for="premise">创作目标</label><textarea id="premise" rows="2" maxlength="30000" placeholder="写下本章主题、人物与冲突，或直接从已有手稿开始。"></textarea></div>
+        <div class="cw-runbar"><label>篇幅 <select id="length"><option value="short">短篇</option><option value="medium">中篇</option><option value="long">长篇</option></select></label><button type="button" id="write-full" class="cw-primary"><i data-cw-icon="play"></i>运行创作流程</button><button type="button" id="write-book">生成有声书</button></div>
+      </div>
+      <div class="cw-card cw-team-card"><div class="cw-card-title"><h3><i data-cw-icon="team"></i>协作智能体 <span class="cw-count">7</span></h3><span class="cw-subtle">选择角色，查看任务</span></div><div id="cw-agents" class="cw-agents"></div></div>
+      <div class="cw-card cw-log-card"><div class="cw-card-title"><h3><i data-cw-icon="log"></i>协作动态</h3><select id="cw-filter" aria-label="筛选协作动态"><option value="all">全部记录</option><option value="result">生成结果</option><option value="apply">已采纳</option><option value="error">错误</option></select></div><div id="cw-log" aria-live="polite"></div></div>
+    </div>
+    <div id="cw-files" hidden><div class="cw-card"><div class="cw-card-title"><h3><i data-cw-icon="files"></i>任务文档</h3><button type="button" id="export-writing">导出写作记录</button></div><p class="cw-subtle">每个环节都可独立运行。定稿前可以直接修改下方文档。</p>
+      <div class="cw-field"><label for="outline">章节大纲</label><textarea id="outline" rows="4"></textarea><button type="button" data-stage="outline">生成大纲</button></div>
+      <div class="cw-field"><label for="outline_review">大纲审阅意见</label><textarea id="outline_review" rows="3"></textarea><button type="button" data-stage="outline_review">审阅大纲</button> <button type="button" data-stage="outline_revise">修订大纲</button></div>
+      <div class="cw-field"><label for="draft">正文草稿</label><textarea id="draft" rows="5" placeholder="可粘贴已有草稿，直接进入审稿。"></textarea><button type="button" data-stage="draft">生成正文</button></div>
+      <div class="cw-field"><label for="review">审稿意见</label><textarea id="review" rows="4"></textarea><button type="button" data-stage="review">审查草稿</button></div>
+      <div class="cw-field"><label for="revision">修订稿</label><textarea id="revision" rows="5"></textarea><button type="button" data-stage="revise">根据意见修订</button> <button id="draft-to-text" type="button">送入文稿台</button></div>
     </div></div>
-  </section>
-  <section id="pane-writer" aria-label="创作与审稿" hidden>
-    <div class="panel"><div class="panel-head"><div><div class="eyebrow">WRITING ROOM</div><h2>写作任务</h2></div><span id="provider-state" class="badge">正在检查写作配置</span></div>
-    <p class="hint">每个环节都能单独运行，也可从设定一路生成到有声书。运行 AI 写作会将所选内容发送到你在本机配置的模型服务；是否收费取决于该服务。</p>
-    <div class="form-grid"><label>故事设定 / 写作要求<textarea id="premise" rows="3" placeholder="人物、时代、风格、冲突，以及你希望保留的细节。"></textarea></label><label>篇幅<select id="length"><option value="short">短篇</option><option value="medium">中篇</option><option value="long">长篇</option></select></label></div>
-    <details><summary>分工模型 · 不填则使用服务端默认模型</summary><div id="model-roles" class="model-grid"></div></details>
-    <div class="actions"><button type="button" id="write-full" class="primary">完整创作流程</button><button type="button" id="write-book">从设定制作有声书</button></div>
-    <div class="writer-fields">
-      <div><label for="outline">01 / 大纲</label><textarea id="outline" rows="5" placeholder="输入自备大纲，或让模型规划。"></textarea><button type="button" data-stage="outline">生成大纲</button><details><summary>审阅与修订大纲</summary><label for="outline_review">大纲审稿意见</label><textarea id="outline_review" rows="3"></textarea><button type="button" data-stage="outline_review">审阅大纲</button> <button type="button" data-stage="outline_revise">修订大纲</button></details></div>
-      <div><label for="draft">02 / 正文草稿</label><textarea id="draft" rows="5" placeholder="粘贴已有草稿也可以直接审稿。"></textarea><button type="button" data-stage="draft">生成正文</button></div>
-      <div><label for="review">03 / 审稿意见</label><textarea id="review" rows="5" placeholder="审读报告和修订要求。"></textarea><button type="button" data-stage="review">审查草稿</button></div>
-      <div><label for="revision">04 / 修订稿</label><textarea id="revision" rows="5" placeholder="修订后的独立版本，不覆盖原草稿。"></textarea><button type="button" data-stage="revise">根据意见修订</button></div>
-    </div><div class="actions"><button id="draft-to-text" type="button">将修订稿或草稿送入文稿台 →</button><button type="button" id="export-writing">导出写作记录</button></div></div>
-  </section>
-  <section id="pane-cast" aria-label="角色与配音" hidden>
-    <div class="columns editor-columns"><div class="panel"><div class="panel-head"><div><div class="eyebrow">SCRIPT EDITOR</div><h2>逐段演播</h2></div><button id="add-chapter" type="button">新建章节</button></div>
-    <label for="chapter-select">当前章节</label><select id="chapter-select"></select>
-    <label for="chapter-title">章节标题</label><input id="chapter-title" placeholder="章节标题"><div id="segment-list"></div>
-    <div class="actions"><button type="button" id="add-line">添加一段</button><button type="button" id="prev-lines">上页</button><span id="page-indicator" class="hint"></span><button type="button" id="next-lines">下页</button></div></div>
-    <div class="stack"><div class="panel"><div class="eyebrow">CASTING</div><h2>角色声线</h2><p class="hint">按角色统一分配；需要特殊演绎的句子，可在左侧单独覆盖。旁白是默认角色。</p><button id="cast-ai" type="button">AI 建议本章角色</button><p class="hint">仅发送待确认台词及其上下文给已配置的写作服务，需你确认后才应用。</p><div id="cast-map"></div>
-    <label for="custom-voice">自定义声线 ID</label><div class="inline"><input id="custom-voice" placeholder="模型或本机支持的声线"><button type="button" id="add-voice">添加</button></div><p class="hint" id="tts-state"></p></div>
-    <div class="panel"><div class="eyebrow">RENDER</div><h2>合成有声书</h2><label for="render-format">输出格式</label><select id="render-format"><option value="m4b">M4B · 保留章节目录</option><option value="wav">WAV · 单文件音频</option></select><button type="button" id="render" class="primary block">保存并生成全书</button><p class="hint">相同内容和声线的成品片段会复用。取消或重开后，可再次生成以继续。</p></div></div></div>
-  </section>
-  <section id="pane-mix" aria-label="音频装订" hidden>
-    <div class="columns"><div class="panel"><div class="eyebrow">AUDIO BINDERY</div><h2>从现成录音装订</h2><p class="hint">无需原文、AI 或重新配音。每个文件先作为一章，可调整标题和顺序；一个章节可追加多个录音片段。</p>
-    <label class="drop" id="drop-audio"><strong>添加章节录音</strong><span>选择一个或多个音频文件，按列表顺序装订</span><input id="audio-files" type="file" accept="audio/*,.m4b,.m4a,.opus,.ogg,.flac" multiple aria-label="选择章节录音"></label>
-    <div id="recordings"></div></div><div class="panel"><div class="eyebrow">MASTER OUTPUT</div><h2>输出设置</h2><label for="mix-title">书名</label><input id="mix-title" maxlength="120" placeholder="录音合集">
-    <label for="mix-format">格式</label><select id="mix-format"><option value="m4b">M4B · 分章有声书</option><option value="wav">WAV · 合并音频</option></select><button type="button" id="assemble" class="primary block">装订并导出</button><p id="ffmpeg-state" class="hint"></p></div></div>
+    <div id="cw-settings" hidden><div class="cw-card"><div class="cw-card-title"><h3><i data-cw-icon="sliders"></i>协作设置</h3></div><p class="cw-subtle">不填则使用服务端默认模型。完整流程按顺序运行，不会自动运行右侧的专项审阅。外部模型的调用可能收费。</p><div id="model-roles" class="model-grid"></div></div></div>
+  </div>
+  <aside class="cw-inspector" aria-label="智能体详情">
+    <div class="cw-role-head"><h3><i id="cw-role-icon" data-cw-icon="user"></i><span id="cw-role-name">人物塑造师</span></h3><span id="cw-role-state" class="cw-tag">可运行</span></div><div class="cw-views cw-inspect-tabs" aria-label="智能体面板"><button data-cw-side="details" aria-pressed="true">任务详情</button><button data-cw-side="history" aria-pressed="false">历史记录</button><button data-cw-side="output" aria-pressed="false">输出文档</button></div>
+    <div id="cw-details"><div class="cw-card cw-info"><h4><i data-cw-icon="layers"></i>角色说明</h4><p id="cw-role-desc"></p></div><div class="cw-card cw-info"><h4><i data-cw-icon="files"></i>输入上下文</h4><div id="cw-context"></div></div>
+    <div class="cw-card cw-info"><label for="cw-instructions"><i data-cw-icon="edit"></i>当前任务</label><textarea id="cw-instructions" rows="3" maxlength="4000" placeholder="给这个角色添加本次要求（可选）"></textarea></div>
+    <div class="cw-card cw-info"><h4><i data-cw-icon="text"></i>输出摘要</h4><p id="cw-snippet"></p></div>
+    <div class="cw-card cw-info"><h4><i data-cw-icon="sliders"></i>模型与调用</h4><span id="provider-state" class="cw-subtle">正在检查写作配置</span><p class="cw-subtle" id="cw-model"></p></div></div>
+    <div id="cw-history" class="cw-card" hidden></div><div id="cw-output" class="cw-card" hidden><h4>输出文档</h4><pre id="cw-output-text"></pre><button id="cw-download" type="button">下载结果 TXT</button></div>
+    <div class="cw-side-actions"><button type="button" id="cw-run"><i data-cw-icon="play"></i>运行此角色</button><button type="button" id="cw-apply" class="cw-primary"><i data-cw-icon="check"></i>采纳到审稿意见</button></div>
+  </aside>
+</div></section>
+  <section id="pane-cast" class="sound-studio" aria-label="音频工作台" hidden>
+  <header class="sound-context"><div><span class="sound-kicker">PRODUCTION / 声音制作</span><h2>有声书制作</h2></div><label class="sound-chapter">当前章节<select id="chapter-select"></select></label><button type="button" id="add-chapter">＋ 新建章节</button></header>
+  <div class="sound-frame">
+    <div class="sound-main">
+      <div class="sound-top">
+        <div class="sound-card sound-script">
+          <header><div class="sound-tabs" aria-label="脚本视图"><button type="button" data-sview="lines" aria-pressed="true">配音脚本</button><button type="button" data-sview="source" aria-pressed="false">原文对照</button></div><span id="sound-line-count" class="sound-count"></span></header>
+          <div id="segment-list" class="sound-lines"></div><pre id="sound-source" hidden></pre>
+          <div class="sound-linebar"><button type="button" id="add-line">＋ 添加一段</button><span class="sound-spacer"></span><button type="button" id="prev-lines" aria-label="上一页">‹</button><span id="page-indicator"></span><button type="button" id="next-lines" aria-label="下一页">›</button></div>
+        </div>
+        <div class="sound-card sound-library"><header><h3>声音角色库</h3><button type="button" id="cast-ai" title="为未确认的角色建议声线归属">AI 选角</button></header>
+          <div id="cast-map"></div>
+          <details class="sound-addvoice"><summary>＋ 自定义声线</summary><label for="custom-voice">声线 ID</label><div class="inline"><input id="custom-voice" placeholder="本机或模型声线 ID"><button type="button" id="add-voice">添加</button></div></details>
+        </div>
+      </div>
+      <div class="sound-card sound-timeline">
+        <header class="sound-transport"><div class="sound-player-buttons"><button id="sound-prev" type="button" title="选中上一段" aria-label="选中上一段">‹</button><button id="sound-play" type="button" aria-label="播放或暂停选中片段">▶</button><button id="sound-next" type="button" title="选中下一段" aria-label="选中下一段">›</button></div><output id="sound-position">00:00.0</output><span id="sound-duration"></span><span class="sound-spacer"></span><button id="sound-prepare" type="button">生成本章波形</button></header>
+        <div class="sound-timeline-title"><strong>多轨时间线</strong><span id="sound-timeline-note">生成片段后显示实测波形</span></div>
+        <div id="sound-tracks" aria-label="分轨波形"></div>
+        <div class="sound-footnote"><span>● 本机工作区</span><span id="sound-progress"></span></div>
+      </div>
+    </div>
+    <aside class="sound-inspector sound-card" aria-label="片段设置">
+      <header><h3>片段设置</h3><span class="sound-kicker">INSPECTOR</span></header>
+      <div id="sound-inside"></div>
+      <div class="sound-deliver"><label for="render-format">输出格式</label><select id="render-format"><option value="m4b">M4B · 带章节目录</option><option value="mp3">MP3 · 320 kbps</option><option value="wav">WAV · 无损 PCM</option></select><button type="button" id="render" class="primary block">渲染并导出全书</button><p class="sound-help" id="tts-state"></p></div>
+    </aside>
+  </div>
+  <details class="sound-chapter-edit"><summary>章节与制作说明</summary><label for="chapter-title">章节标题</label><input id="chapter-title" placeholder="章节标题"><p class="hint">试听仅播放当前文本片段。全书导出时，会按声轨增益、静音及独奏设置混入循环的环境音与音乐。声轨素材保存在本机，不包含在项目 JSON 中。</p></details>
+</section>
+  <section id="pane-mix" aria-label="装订与导出" hidden>
+    <div class="columns bindery">
+      <div class="panel bindery-main">
+        <div class="panel-head"><div><p class="eyebrow">独立工具</p><h2>章节录音</h2></div><span class="badge" id="mix-chapter-count">0 章</span></div>
+        <p class="hint">已有声音文件？每份文件可先作为一章，之后可以改标题、调整顺序或追加片段。无需导入小说或重新配音。</p>
+        <label class="drop" id="drop-audio"><strong>添加章节录音</strong><span>点击选择或拖入音频文件，可以一次添加多份</span><input id="audio-files" type="file" accept="audio/*,.m4b,.m4a,.opus,.ogg,.flac" multiple aria-label="选择章节录音"></label>
+        <div id="recordings"></div>
+      </div>
+      <div class="panel bindery-settings">
+        <div class="panel-head"><div><p class="eyebrow">母带输出</p><h2>导出设置</h2></div></div>
+        <label for="mix-title">书名</label><input id="mix-title" maxlength="120" placeholder="录音合集">
+        <label for="mix-format">文件格式</label><select id="mix-format"><option value="m4b">M4B · 分章有声书</option><option value="wav">WAV · 合并音频</option><option value="mp3">MP3 · 通用音频</option></select>
+        <p id="mix-format-hint" class="hint">保留章节导航，适合在有声书播放器里按章收听。</p><hr>
+        <button type="button" id="assemble" class="primary block">装订并导出</button>
+        <p id="ffmpeg-state" class="hint"></p>
+      </div>
+    </div>
   </section>
   <section class="panel player" id="preview-box" aria-label="试听播放器" hidden><div><div class="eyebrow">MONITOR</div><h2>片段试听</h2><p id="preview-caption" class="hint"></p></div><audio id="preview-player" controls preload="none"></audio></section>
   <section class="panel jobs"><div class="panel-head"><div><div class="eyebrow">OUTPUT QUEUE</div><h2>制作任务</h2></div><span id="job-count" class="badge">0</span></div><div id="job-list" aria-live="polite"></div></section>
-  <footer>有声工坊 <span>/</span> AUDIO BOOK STUDIO <span>·</span> 1.0 <span>·</span> 本机优先</footer>
+  <footer><span>有声工坊</span><span>本机优先</span></footer>
+
 </main></div>
+<dialog id="command-dialog" aria-labelledby="command-title">
+ <div class="dialog-head"><h2 id="command-title">搜索与跳转</h2><form method="dialog"><button type="submit" aria-label="关闭搜索"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#close"/></svg></button></form></div>
+ <label class="sr" for="command-query">搜索章节或操作</label><input id="command-query" type="search" placeholder="输入章节名或操作…" autocomplete="off">
+ <div id="command-results" class="command-results"></div>
+ <p class="hint">↑ ↓ 移动 · Enter 打开 · Esc 关闭</p>
+</dialog>
+<dialog id="library-dialog" aria-labelledby="library-title">
+ <div class="dialog-head"><h2 id="library-title">项目档案</h2><form method="dialog"><button type="submit" aria-label="关闭项目档案"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#close"/></svg></button></form></div>
+ <p id="library-description" class="hint"></p><label for="library-value">内容</label><textarea id="library-value" rows="8" maxlength="60000"></textarea><p id="library-status" class="hint" aria-live="polite"></p>
+ <div class="actions"><button type="button" class="primary" id="library-apply">更新项目档案</button></div>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+ <div class="dialog-head"><h2 id="help-title">有声工坊帮助</h2><form method="dialog"><button type="submit" aria-label="关闭帮助"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#close"/></svg></button></form></div>
+ <p>小说创作可导入现成文稿，也可以先在协作中心把设定写成稿。音频工作台可以从任一已拆分章节开始；已有录音可跳过写作和配音，直接装订。</p>
+ <ul><li><kbd>⌘ / Ctrl K</kbd> 搜索章节、角色或工作区</li><li><kbd>⌘ / Ctrl S</kbd> 保存本机项目</li><li><kbd>Esc</kbd> 关闭弹窗或退出专注模式</li></ul>
+ <p class="hint">项目保存在本地。只有主动运行已配置的远程模型时，才会把该步骤的内容发送给对应服务。</p>
+</dialog>
 </body></html>
