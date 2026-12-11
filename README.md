@@ -2,6 +2,46 @@
 
 面向小说和有声书创作者的本地工作台。可以从故事构思开始，也可以导入自己有权使用的小说，仅拆章节、配音或朗读。已有录音也能直接组装成有声书，不用走创作或合成流程。
 
+## 界面预览
+
+这是验收时在 Chromium 里实际运行的界面，使用原创测试文本，不是设计稿。手机上点「窄屏」可直接看 390 像素宽的截图。
+
+![角色与配音工作区：逐段编辑、角色声线、试听和导出](docs/screenshots/03-casting-desktop.webp)
+
+| 工作区 | 可以做什么 | 浏览器截图 |
+| --- | --- | --- |
+| 文稿与章节 | 导入 TXT、Markdown、EPUB，保留原文，独立拆章或统一旁白 | [桌面](docs/screenshots/01-manuscript-desktop.webp) · [窄屏](docs/screenshots/01-scripts-mobile.webp) |
+| 创作与审稿 | 大纲、审大纲、正文、审稿和修订；各环节可以选不同模型 | [桌面](docs/screenshots/02-writing-desktop.webp) · [窄屏](docs/screenshots/02-writer-mobile.webp) |
+| 角色与配音 | 角色声线、逐段覆盖、试听、生成全书和续做 | [桌面](docs/screenshots/03-casting-desktop.webp) · [窄屏](docs/screenshots/03-cast-mobile.webp) |
+| 音频装订 | 导入已有录音，调整章序，直接导出 M4B 或 WAV | [桌面](docs/screenshots/04-bindery-desktop.webp) · [窄屏](docs/screenshots/04-mix-mobile.webp) |
+
+## 三种用法
+
+1. **只做配音**：导入小说 → 检查章节 → 统一旁白或给角色换声线 → 试听 → 导出。
+2. **从零制作**：填写故事构想 → 生成大纲并修改 → 写作、审稿与修订 → 配音 → 导出。可逐步运行，也可直接串起整条流程。
+3. **只装订录音**：导入已经录好的音频 → 整理各章顺序和标题 → 直接导出，不调用写作或合成服务。
+
+## 软件架构
+
+```mermaid
+flowchart TD
+    A[故事构想] --> W[大纲 / 正文 / 审稿 / 修订]
+    B[导入小说或粘贴原文] --> C[拆章节与标记角色]
+    W --> C
+    C --> D[选旁白与角色声线 / 逐段试听]
+    D --> E[合成队列与片段缓存]
+    F[已有章节录音] --> G[音频装订与章节元数据]
+    E --> G
+    G --> H[带章节的 M4B 或 WAV]
+```
+
+- **界面**：原生 HTML、CSS 和 JavaScript，通过本机浏览器访问；没有前端构建步骤。
+- **本地后端**：Python HTTP 服务只监听 `127.0.0.1`。项目原文、写作产物、角色分配和版本存到本地 JSON；成品音频单独保存。
+- **创作与标注**：可配置的兼容 Chat Completions 服务。未配置不会调用外部模型；已有小说可以完全跳过创作服务。
+- **语音与装订**：从 eSpeak NG、macOS 系统语音、Flite 或配置的 TTS 服务取声音；片段按文本、声线和引擎配置缓存，FFmpeg 负责 M4B 封装。现成录音可直接进入装订模块。
+
+见 [1.0 验收记录](docs/QA-1.0.md)。已验证 Linux 本地操作、离线中英文合成和浏览器全流程；尚未验证 Mac 签名包、Windows 实机和手机播放器。手机可以查看本 README 的截图；这不代表已发布手机版。
+
 ## 启动
 
 需要 Python 3.11+。音频导出需要 `ffmpeg` 和 `ffprobe` 在 PATH 内。macOS 可先用系统自带 `say`；其他系统可安装 eSpeak NG，或使用包含 Flite 滤镜的 FFmpeg（Flite 只作为英语离线声线）。
