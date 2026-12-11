@@ -34,7 +34,7 @@ def main():
             if os.environ.get("BROWSER_BIN"):
                 opts["executable_path"] = os.environ["BROWSER_BIN"]
             browser = pw.chromium.launch(**opts)
-            profile = browser.new_context(accept_downloads=True, viewport={"width":1448,"height":1086})
+            profile = browser.new_context(locale="zh-CN", accept_downloads=True, viewport={"width":1448,"height":1086})
             errors, requests = [], []
             def route(r):
                 if r.request.url == url or r.request.url.startswith(url + "/"):

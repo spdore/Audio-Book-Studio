@@ -38,7 +38,7 @@ def run():
                 if os.environ.get("BROWSER_BIN"):
                     opts["executable_path"] = os.environ["BROWSER_BIN"]
                 browser = pw.chromium.launch(**opts)
-                page = browser.new_page(viewport={"width": 1420, "height": 990})
+                page = browser.new_page(locale="zh-CN", viewport={"width": 1420, "height": 990})
                 page.set_default_timeout(7500)
                 l = page.locator
                 errors = []

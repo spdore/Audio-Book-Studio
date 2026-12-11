@@ -1,0 +1,38 @@
+/* Offline type system. No CDN, analytics, font fingerprinting or font downloads. */
+@font-face {
+  font-family: "Studio UI Sans";
+  src: url("./studio-ui-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --studio-noto-font: "Studio UI Sans", "Noto Sans SC", "Noto Sans CJK SC",
+    "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --studio-ui-font: "HarmonyOS Sans SC", "HarmonyOS Sans", var(--studio-noto-font);
+  --studio-font-sans: var(--studio-ui-font);
+  --studio-font-serif: "Noto Serif SC", "Noto Serif CJK SC", "Songti SC",
+    "Source Han Serif SC", "SimSun", Georgia, serif;
+  font-family: var(--studio-ui-font);
+}
+html[data-ui-font="noto"] { --studio-ui-font: var(--studio-noto-font); }
+
+/* Keep manuscript type switch and tabular transport/readout faces independent. */
+.sound-studio, #pane-cast.sound-studio {
+  --snd-serif: var(--studio-font-sans);
+  font-family: var(--studio-font-sans);
+}
+.author-pane { --au-font: var(--studio-font-serif); }
+.author-overline, .author-tool small, .author-footnote, .author-stats small,
+.author-goal label, .author-goal span, .author-pane #author-target,
+.author-pane .author-chart-toggle, .cw .cw-step:not(:last-child)::after,
+.cw-top strong, .cw-heading h2, .cw h3, .cw-info h4, .cw-info > label,
+.cw-step-title, .cw-agents .cw-agent-title, .snd-section h4 select,
+.snd-section h4 output, .snd-seg-stamp, .sound-inspector .snd-db,
+#pane-cast #sound-line-count, #pane-cast .sound-linebar button,
+#pane-cast .sound-addvoice summary, #pane-cast .sound-player-buttons button,
+#pane-cast .sound-transport #sound-play, #pane-cast .track-opts button {
+  font-family: var(--studio-font-sans);
+}
+/* The legacy agent badge sets an !important font shorthand. */
+.cw .cw-agent-tag { font-family: var(--studio-font-sans) !important; }

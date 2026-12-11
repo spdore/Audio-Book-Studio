@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import job_history
+from . import job_history, ui_locale
 from . import audio, story, sound
 from .settings import WritingSettings
 
@@ -377,8 +377,10 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def json(self, value, status=200):
-        data = json.dumps(value, ensure_ascii=False).encode()
-        self.finish_response(status, len(data), "application/json; charset=utf-8")
+        locale = ui_locale.language(self.headers.get("Accept-Language"))
+        data = json.dumps(ui_locale.localize_response(value, locale), ensure_ascii=False).encode()
+        self.finish_response(status, len(data), "application/json; charset=utf-8",
+                             (("Content-Language", locale), ("Vary", "Accept-Language")))
         self.wfile.write(data)
 
     def file(self, path, *, download=False):
@@ -387,6 +389,8 @@ class Handler(BaseHTTPRequestHandler):
             kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             if path.suffix == ".m4b":
                 kind = "audio/mp4"
+            elif path.suffix == ".woff2":
+                kind = "font/woff2"
             extra = [("Content-Disposition", f'attachment; filename="audiobook{path.suffix}"')] if download else []
             extra.append(("Accept-Ranges", "bytes"))
             header = self.headers.get("Range")
@@ -455,6 +459,8 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/media/(cache|exports)/([a-f0-9]{32,64}\.(?:m4b|wav|mp3))", path)
             if match:
                 return self.file(s.data / match[1] / match[2], download=match[1] == "exports")
+            if path in {"/static/studio-ui-sans.woff2", "/static/OFL-NotoSansSC.txt"}:
+                return self.file(STATIC / path.rsplit("/", 1)[1])
             name = "index.html" if path == "/" else path.removeprefix("/static/").lstrip("/")
             if re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:html|js|css|svg|ico)", name):
                 return self.file(STATIC / name)

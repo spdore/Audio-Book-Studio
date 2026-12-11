@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     if os.environ.get('BROWSER_BIN'):opts['executable_path']=os.environ['BROWSER_BIN']
     browser=pw.chromium.launch(**opts)
     def session(mobile=False):
-        c=browser.new_context(accept_downloads=True,viewport={'width':390 if mobile else 1440,'height':844 if mobile else 900},has_touch=mobile,device_scale_factor=1)
+        c=browser.new_context(locale="zh-CN", accept_downloads=True,viewport={'width':390 if mobile else 1440,'height':844 if mobile else 900},has_touch=mobile,device_scale_factor=1)
         p=c.new_page();p.set_default_timeout(6000);errs=[]
         p.on('pageerror',lambda e:errs.append(str(e)));p.goto(base)
         return c,p,errs
@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     click(p,'小说创作')
     pending(p,'载入原创示例')
     pending(p,'全书使用旁白')
-    expect(p.get_by_role('heading',name='有声书制作',level=2)).to_be_visible()
+    expect(p.get_by_role('region',name='音频工作台',exact=True)).to_be_visible()
     print('READ-ALL after one click:', 'preview has started' if p.get_by_text('片段试听',exact=True).is_visible() else 'navigates only, no audio',flush=True)
     p.get_by_role('button',name='试听此段').first.click()
     feedback(p,'当前 Flite 声线只支持英文。')

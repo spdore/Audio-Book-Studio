@@ -105,3 +105,20 @@
 @media(min-width:1180px){
  #pane-writer .cw-inspector{height:calc(100dvh - var(--outside-top) - var(--outside-bottom) - var(--top) - 2px)}
 }
+
+/* Locale changes leave document data intact. Allow English labels room to wrap. */
+.locale-mobile{display:none}
+@media(max-width:760px){.top-actions .locale-mobile{display:inline-flex}}
+#locale-dialog{max-width:390px}
+#locale-form>button{margin-top:10px}
+#locale-state:empty{display:none}
+html[lang=en] .window-nav [data-tab] span,html[lang=en] .window-nav [data-library] span{white-space:normal}
+html[lang=en] .top-actions{gap:7px}
+html[lang=en] .app-identity .crumb{overflow:hidden;text-overflow:ellipsis}
+html[lang=en] .sound-studio .sound-line .sound-role{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){
+ html[lang=en] .top-actions{gap:1px}
+ html[lang=en] .top-actions>button{padding-inline:3px}
+ html[lang=en] .top .search-control>span{font-size:10px}
+ html[lang=en] .app-identity strong{max-width:80px}
+}

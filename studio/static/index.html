@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light"><title>有声工坊 · Audio Book Studio</title>
+  <script src="/static/locale.js"></script><script defer src="/static/locale-static.js"></script>
   <link rel="stylesheet" href="/static/app.css"><script defer src="/static/job-history.js"></script><script defer src="/static/app.js"></script>
 <link rel="stylesheet" href="/static/author.css"><link rel="stylesheet" href="/static/collab.css"><link rel="stylesheet" href="/static/sound.css">
 <script defer src="/static/author.js"></script><script defer src="/static/collab.js"></script><script defer src="/static/sound.js"></script><script defer src="/static/studio.js"></script>
 <link rel="stylesheet" href="/static/settings.css"><link rel="stylesheet" href="/static/window.css"><script defer src="/static/settings.js"></script>
+<link rel="stylesheet" href="/static/fonts.css">
 </head>
 <body>
 <a class="skip" href="#workspace">跳到工作区</a>
@@ -21,12 +23,14 @@
   <button type="button" id="studio-notes" data-library="notes" title="项目批注" aria-label="项目批注"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#comment"/></svg><span>评论</span></button>
   <button type="button" id="open-model-settings" data-model-settings title="模型设置" aria-label="模型设置" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7m4 0h7M3 12h13m4 0h1M3 18h2m4 0h12"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>模型设置</span></button>
   <button type="button" id="studio-export" title="导出"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#download"/></svg><span>导出</span></button>
+  <button type="button" class="locale-mobile" data-locale-open aria-label="语言与外观" title="语言与外观"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#world"/></svg></button>
   <details class="window-more"><summary aria-label="更多操作" title="更多操作"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#more"/></svg></summary><div>
     <button type="button" data-window-action="scripts">小说创作</button>
     <button type="button" data-window-action="writer">协作中心</button>
     <button type="button" data-window-action="cast">音频工作台</button>
     <button type="button" data-window-action="mix">装订与导出</button>
     <button type="button" data-window-action="help">帮助与快捷键</button>
+    <button type="button" data-locale-open>语言与外观</button>
   </div></details>
  </div>
 </header>
@@ -52,7 +56,7 @@
  </nav>
  <div class="rail-chapters"><div class="rail-heading"><h2>章节目录 <span id="rail-chapter-count"></span></h2><button type="button" class="quiet" id="rail-add-chapter" title="新建章节" aria-label="新建章节"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#plus"/></svg></button></div>
  <div id="chapter-nav"></div></div>
- <div class="rail-foot"><button type="button" class="quiet" data-model-settings aria-label="设置" title="设置"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#settings"/></svg></button><button type="button" class="quiet" id="studio-help" aria-label="帮助与快捷键" title="帮助与快捷键"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#help"/></svg><span class="sr">帮助与快捷键</span></button></div>
+ <div class="rail-foot"><button type="button" class="quiet" data-locale-open aria-label="语言与外观" title="语言与外观"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#settings"/></svg></button><button type="button" class="quiet" id="studio-help" aria-label="帮助与快捷键" title="帮助与快捷键"><svg class="icon" aria-hidden="true"><use href="/static/studio-icons.svg#help"/></svg><span class="sr">帮助与快捷键</span></button></div>
 </aside>
 <main id="workspace" tabindex="-1">
  <div class="workspace-head sr"><div><h1 id="page-title">小说创作</h1><p id="subtitle"></p></div><span id="kicker" hidden></span><span id="hero-index" hidden>01<span>/04</span></span></div>
@@ -206,6 +210,13 @@
  <p>小说创作可导入现成文稿，也可以先在协作中心把设定写成稿。音频工作台可以从任一已拆分章节开始；已有录音可跳过写作和配音，直接装订。</p>
  <ul><li><kbd>⌘ / Ctrl K</kbd> 搜索章节、角色或工作区</li><li><kbd>⌘ / Ctrl S</kbd> 保存本机项目</li><li><kbd>Esc</kbd> 关闭弹窗或退出专注模式</li></ul>
  <p class="hint">项目保存在本地。只有主动运行已配置的远程模型时，才会把该步骤的内容发送给对应服务。</p>
+</dialog>
+<dialog id="locale-dialog" aria-labelledby="locale-title">
+ <div class="dialog-head"><h2 id="locale-title">语言与外观</h2><form method="dialog"><button type="submit" aria-label="关闭设置">×</button></form></div>
+ <form id="locale-form"><label for="ui-language">界面语言</label><select id="ui-language"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select>
+ <label for="ui-font">界面字体</label><select id="ui-font"><option value="harmony">优先 HarmonyOS Sans（如已安装）</option><option value="noto">Google Noto Sans SC</option></select>
+ <p class="hint"><a href="https://github.com/spdore/Audio-Book-Studio/blob/ui/pro-studio/docs/FONTS.md" target="_blank" rel="noopener noreferrer">字体许可</a></p>
+ <p id="locale-state" class="hint" role="status"></p><button class="primary" type="submit">应用</button></form>
 </dialog>
 <dialog id="model-settings" aria-labelledby="model-setting-title">
 <div class="dialog-head"><h2 id="model-setting-title">写作模型设置</h2><button id="model-close" type="button" aria-label="关闭" title="关闭">关闭</button></div>

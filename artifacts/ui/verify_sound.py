@@ -15,7 +15,7 @@ def main():
             with sync_playwright() as pw:
                 opts={'headless':True,'args':['--no-sandbox','--disable-dev-shm-usage']}
                 if binary:=os.getenv('BROWSER_BIN'): opts['executable_path']=binary
-                browser=pw.chromium.launch(**opts); ctx=browser.new_context(viewport={'width':1440,'height':970});p=ctx.new_page()
+                browser=pw.chromium.launch(**opts); ctx=browser.new_context(locale="zh-CN", viewport={'width':1440,'height':970});p=ctx.new_page()
                 errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.on('dialog',lambda d:d.accept());p.set_default_timeout(8000)
                 p.goto(f'http://127.0.0.1:{server.server_port}');p.locator('#source-file').set_input_files({'name':'Lighthouse.txt','mimeType':'text/plain','buffer':b'Chapter 1 The Rain\nIt was raining on the platform.\nLin: We should go.\nThe train was waiting.'})
                 expect(p.locator('#source-text')).to_have_value(re.compile('The Rain'));p.locator('#split').click();expect(p.locator('.toc-list li')).to_have_count(1)

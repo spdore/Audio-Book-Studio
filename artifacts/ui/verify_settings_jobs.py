@@ -112,7 +112,7 @@ def run():
         if os.environ.get("BROWSER_BIN"): args["executable_path"]=os.environ["BROWSER_BIN"]
         browser=pw.chromium.launch(**args)
         def session(base,mobile=False):
-            c=browser.new_context(accept_downloads=True,viewport={"width":390 if mobile else 1440,"height":844 if mobile else 900},has_touch=mobile)
+            c=browser.new_context(locale="zh-CN", accept_downloads=True,viewport={"width":390 if mobile else 1440,"height":844 if mobile else 900},has_touch=mobile)
             p=c.new_page(); p.set_default_timeout(9000)
             p.on("pageerror",lambda e:errors.append(str(e)))
             p.on("dialog",lambda dialog:dialog.accept())

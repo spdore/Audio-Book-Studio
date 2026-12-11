@@ -46,7 +46,7 @@ def run(out):
         browser=pw.chromium.launch(**args)
         errors=[]
         def fresh(base,mobile=False):
-            ctx=browser.new_context(accept_downloads=True,viewport={"width":390 if mobile else 1420,"height":844 if mobile else 960})
+            ctx=browser.new_context(locale="zh-CN", accept_downloads=True,viewport={"width":390 if mobile else 1420,"height":844 if mobile else 960})
             p=ctx.new_page();p.on("pageerror",lambda e:errors.append(str(e)))
             p.on("dialog",lambda e:e.accept());p.goto(base);return ctx,p
         def button(p,label):p.get_by_role("button",name=label,exact=True).click()

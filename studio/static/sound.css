@@ -172,3 +172,6 @@
 .snd-voice-title small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;color:#77727b;min-width:0}
 .sound-studio .voice-control .snd-role-speed{width:auto;max-width:45%}
 @media(max-width:1150px){.sound-studio .voice-control .snd-role-speed{display:none}.snd-voice-title small{display:none}}
+
+/* Keep the short English casting action intact on compact layouts. */
+html:lang(en) #pane-cast :is(#cast-ai,.voice-control button,.snd-add-role){min-width:max-content;white-space:nowrap}
