@@ -87,17 +87,12 @@
     else {addChapter();setTab('cast');}
     sync();
   },e.currentTarget));
-  const mixFormat = get('mix-format'), mixHints = {
-    m4b:'保留章节导航，适合在有声书播放器里按章收听。',
-    wav:'无损 PCM，无章节标签，适合留作后期编辑。',
-    mp3:'单个 MP3 文件，便于分享和播放；不附章节导航。'
-  };
+
   function updateMixSummary() {
     get('mix-chapter-count').textContent = mix.length + ' 章';
-    get('mix-format-hint').textContent = mixHints[mixFormat.value] || '';
   }
   new MutationObserver(updateMixSummary).observe(get('recordings'),{childList:true});
-  mixFormat.addEventListener('change',updateMixSummary);updateMixSummary();
+  updateMixSummary();
   const observer = new MutationObserver(sync);
   for(const id of ['toc','segment-list','crumb']) observer.observe(get(id),{childList:true,subtree:id==='toc'});
   sync();

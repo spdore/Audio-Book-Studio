@@ -7,12 +7,12 @@
   const g = id => document.getElementById(id);
   const raw=g('source-text'), body=g('author-body'), dialog=g('author-dialog');
   const tasks=[
-    ['剧情建议','从线索、冲突和转折入手，给这一章找出可走的方向。','review','基于正文提出三条不同的剧情发展建议，每条解释如何回应已有线索。不要改写正文。','M3 7 12 2l9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5'],
-    ['人物一致性','核对人物的动机、说话方式和前后行为。','review','检查本章人物的行为、动机和语言是否自洽。仅列出有文本依据的问题与改善建议。','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2z'],
-    ['语气优化','调整叙述节奏，保留原有情节和作者的语气。','revise','在不改变事实、人物和叙事视角的前提下，优化本章的节奏和表达。只输出修订后的正文。','M4 21l4-10L20 3l-2 10-9 5z M4 21l10-10'],
-    ['续写','沿着本章结尾续写一段，先预览，再决定是否加入。','draft','紧接给出的最后一段自然续写，不复述前文，不要标题。只输出新增段落。','M3 20l5-1L21 6l-4-4L4 15z M13 6l4 4 M3 22h17'],
-    ['改写','按你的要求修改段落，对照原文再决定是否采用。','revise','保持本章人物与事件不变，改写叙述，使场景更有画面感。只输出替代正文。','M21 4v6h-6 M3 20v-6h6 M20 9a8 8 0 0 0-14-4 M4 15a8 8 0 0 0 14 4'],
-    ['下一步建议','找出待回收的伏笔，列出下一章值得写的场景。','review','指出本章最值得推进的一条悬念，列出下一章的三个具体场景。不要替换正文。','M8 15a7 7 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3 M9 21h6']
+    ['剧情建议','review','基于正文提出三条不同的剧情发展建议，每条解释如何回应已有线索。不要改写正文。','M3 7 12 2l9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5'],
+    ['人物一致性','review','检查本章人物的行为、动机和语言是否自洽。仅列出有文本依据的问题与改善建议。','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2z'],
+    ['语气优化','revise','在不改变事实、人物和叙事视角的前提下，优化本章的节奏和表达。只输出修订后的正文。','M4 21l4-10L20 3l-2 10-9 5z M4 21l10-10'],
+    ['续写','draft','紧接给出的最后一段自然续写，不复述前文，不要标题。只输出新增段落。','M3 20l5-1L21 6l-4-4L4 15z M13 6l4 4 M3 22h17'],
+    ['改写','revise','保持本章人物与事件不变，改写叙述，使场景更有画面感。只输出替代正文。','M21 4v6h-6 M3 20v-6h6 M20 9a8 8 0 0 0-14-4 M4 15a8 8 0 0 0 14 4'],
+    ['下一步建议','review','指出本章最值得推进的一条悬念，列出下一章的三个具体场景。不要替换正文。','M8 15a7 7 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3 M9 21h6']
   ];
   const svgNS='http://www.w3.org/2000/svg';
   const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;};
@@ -64,13 +64,12 @@
     const path=document.createElementNS(svgNS,'polyline');path.setAttribute('points',samples.map((n,i)=>(3+124*i/Math.max(1,samples.length-1)).toFixed(1)+','+y(n).toFixed(1)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#73a1cc');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linejoin','round');svg.append(path);
     if(samples.length){const c=document.createElementNS(svgNS,'circle');c.setAttribute('cx',samples.length===1?'3':'127');c.setAttribute('cy',String(y(samples.at(-1))));c.setAttribute('r','2.6');c.setAttribute('fill','#5086b9');svg.append(c);}
   }
-  const start=g('author-start'), startTitle=g('author-start-title'), startDescription=g('author-start-description');
+  const start=g('author-start'), startTitle=g('author-start-title');
   function startCard(hasBook){
     const hasScript=project.chapters.some(c=>c.segments.length);
     start.hidden=hasScript;
     if(hasScript)return;
-    startTitle.textContent=hasBook?'文稿预览已就绪':'从现成小说开始';
-    startDescription.textContent=hasBook?'现在可以编辑原文。整理成配音脚本后，章节才会出现在左侧目录。':'导入文稿即可配音，不需要先配置 AI。也可以在下面直接写。';
+    startTitle.textContent=hasBook?'原文':'新文稿';
     g('start-import').hidden=hasBook;
     g('start-prepare').hidden=!hasBook;
     g('start-recordings').hidden=hasBook;
@@ -137,10 +136,10 @@
     n.addEventListener('change',change);change();
   });
   for(const task of tasks){
-    const b=node('button','','author-tool');b.type='button';b.setAttribute('aria-haspopup','dialog');const ico=document.createElementNS(svgNS,'svg');ico.setAttribute('viewBox','0 0 24 24');ico.setAttribute('aria-hidden','true');const p=document.createElementNS(svgNS,'path');p.setAttribute('d',task[4]);ico.append(p);
-    const label=node('span');label.append(node('b',task[0]),node('small',task[1]));b.append(ico,label,node('i','›'));b.onclick=()=>{
-      active=task;basis=null;result='';serial++;g('author-result-title').textContent=task[0];g('author-instructions').value=task[3];
-      const s=scope();g('author-result-info').textContent='范围：'+(s?s.title:'全文')+'。仅在点击下方按钮后，将本段正文与要求发送至已配置的模型；服务商可能收费。';g('author-result-state').textContent=!snapshot.trim()?'请先写入或导入正文。':config.writing?'结果在此预览，不会自动改稿。':'当前未配置写作模型。可继续本地写作；如需 AI，请点击下方「配置写作模型」。';
+    const b=node('button','','author-tool');b.type='button';b.setAttribute('aria-haspopup','dialog');const ico=document.createElementNS(svgNS,'svg');ico.setAttribute('viewBox','0 0 24 24');ico.setAttribute('aria-hidden','true');const p=document.createElementNS(svgNS,'path');p.setAttribute('d',task[3]);ico.append(p);
+    const label=node('span');label.append(node('b',task[0]));b.append(ico,label,node('i','›'));b.onclick=()=>{
+      active=task;basis=null;result='';serial++;g('author-result-title').textContent=task[0];g('author-instructions').value=task[2];
+      const s=scope();g('author-result-info').textContent='范围：'+(s?s.title:'全文')+' · 生成会发送正文，远程服务可能收费。';g('author-result-state').textContent=!snapshot.trim()?'请先写入或导入正文。':config.writing?'':'未配置写作模型。';
       g('author-result').hidden=g('author-apply').hidden=g('author-take').hidden=true;g('author-generate').disabled=!snapshot.trim()||!config.writing;g('author-model-link').hidden=!!config.writing;dialog.showModal();
     };g('author-cards').append(b);
   }
@@ -148,17 +147,17 @@
   g('author-generate').onclick=async()=>{
     refresh();const input=snapshot,task=active,token=++serial,curr=project,chapter=scope()?.head??-1,criteria=g('author-instructions').value.trim();
     if(!input.trim()||!criteria){g('author-result-state').textContent='请先填写正文和本次要求。';return;}
-    const stage=task[2], models=readWriter().models, role=task===tasks[1]?'character':'planner';
+    const stage=task[1], models=readWriter().models, role=task===tasks[1]?'character':'planner';
     const req=stage==='review' ? {stage:'specialist',specialist:role,draft:input,constraints:criteria,model:models[role==='character'?'review':'outline']||undefined}
       : {stage,draft:stage==='draft'?'':input,outline:stage==='draft'?input:'',constraints:criteria,review:stage==='revise'?criteria:'',models,length:'short'};
     const submit=g('author-generate');submit.disabled=true;g('author-result-state').textContent='正在等待模型返回…';result='';g('author-apply').hidden=g('author-take').hidden=g('author-result').hidden=true;
     try{const response=await api('/api/write',req);if(token!==serial)return;result=String(response.text||'').trim();if(!result)throw Error('模型没有返回文本。');
       basis={owner:curr,chapter,input};g('author-result').textContent=result;g('author-result').hidden=g('author-take').hidden=false;
-      g('author-apply').hidden=stage==='review';g('author-apply').textContent=stage==='draft'?'追加到本章':'替换本章正文';g('author-result-state').textContent=stage==='review'?'建议已生成，原文未修改。':'请核对结果，再决定是否应用。';
+      g('author-apply').hidden=stage==='review';g('author-apply').textContent=stage==='draft'?'追加到本章':'替换本章正文';g('author-result-state').textContent=stage==='review'?'建议已生成，原文未修改。':'待确认';
     }catch(e){if(token===serial)g('author-result-state').textContent=e.message||'请求失败，请重试。';}finally{if(token===serial)submit.disabled=false;}
   };
   g('author-take').onclick=()=>{if(result)download(active[0]+'.txt',result,'text/plain;charset=utf-8');};
   g('author-apply').onclick=()=>{refresh();if(!basis||basis.owner!==project||basis.chapter!==(scope()?.head??-1)||basis.input!==snapshot){g('author-result-state').textContent='文稿或所选章节已经变化。可以导出建议，但不会覆盖新内容。';g('author-apply').hidden=true;return;}
-    if(commitText(active[2]==='draft'?snapshot+'\n\n'+result:result)){dialog.close();note('已应用到原稿。已有配音脚本保持不变，可在确认后重新拆章。');}};
+    if(commitText(active[1]==='draft'?snapshot+'\n\n'+result:result)){dialog.close();note('原文已更新，配音脚本未改动。');}};
   window.absAuthor={openChapter,createChapter,refresh,focus,sourceReplaced};refresh();
 })();

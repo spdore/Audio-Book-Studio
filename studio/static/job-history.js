@@ -13,9 +13,9 @@ const studioJobHistory = (() => {
   }
   function describe(){
     controls();
-    const text=scope==='legacy'?'旧版未归类任务：旧记录没有项目编号，不会自动归到某本书。':
-      scope==='standalone'?'独立录音装订：这些任务不属于任何小说项目。':
-      scope?'当前项目的制作任务 · 自动从本机读取。':'保存项目后，制作结果会随项目保留在本机。';
+    const text=scope==='legacy'?'未归类的旧任务':
+      scope==='standalone'?'独立装订任务':
+      scope?'当前项目':'项目未保存';
     $('job-scope').textContent=text+(status?' '+status:'');
     $('job-legacy').hidden=!isMix();$('job-legacy').textContent=legacy?'返回录音装订任务':'查看未归类的旧任务';
   }
@@ -43,7 +43,7 @@ const studioJobHistory = (() => {
     if(job.scope==='standalone'&&isMix())legacy=false;
     const source=job.scope==='standalone'?'standalone':job.project_id;
     if(!source||source!==selected())return;
-    sync(true);note('制作任务已加入队列，完成后可在页面下方下载。');
+    sync(true);note('任务已加入队列。');
   }
   async function hide(job){
     const before=version;

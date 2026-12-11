@@ -33,7 +33,7 @@
 .author-assistant-title span{color:#668bc7;font-size:21px}
 .author-assistant-title h2{font:640 16px/1.4 var(--au-font);letter-spacing:.02em;margin:0}
 .author-cards{display:grid;gap:8px}
-.author-pane button.author-tool{display:grid!important;grid-template-columns:23px minmax(0,1fr) 9px;align-items:start;gap:10px;width:100%;background:var(--au-paper);border:1px solid #dfdfe3;border-radius:10px;text-align:left;box-shadow:0 2px 4px #24212c08;padding:12px 11px;min-height:58px;color:var(--au-ink)}
+.author-pane button.author-tool{display:grid!important;grid-template-columns:23px minmax(0,1fr) 9px;align-items:center;gap:10px;width:100%;background:var(--au-paper);border:1px solid #dfdfe3;border-radius:10px;text-align:left;box-shadow:0 2px 4px #24212c08;padding:12px 11px;min-height:58px;color:var(--au-ink)}
 .author-tool svg{margin-top:2px}
 .author-tool span{min-width:0}
 .author-tool b{display:block;font-size:14px;font-weight:650}

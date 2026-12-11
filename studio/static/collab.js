@@ -42,7 +42,7 @@
  function list(target,rows,empty){target.replaceChildren();if(!rows.length){target.append(make('p',empty,'cw-subtle'));return;}rows.forEach(r=>{const line=make('div',undefined,'cw-log-row');line.append(icon(r.kind==='apply'?'check':r.kind==='error'?'flag':'log'),make('span',r.label),make('small',new Date(r.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})));target.append(line);});}
  function goField(id){if(id==='premise')setView('flow');else setView('files');const n=E(id);n.focus();n.scrollIntoView({block:'nearest'});}
  function choose(k){if(!roles[k])return;selected=k;setSide('details');render();if(matchMedia('(max-width:960px)').matches)E('cw-role-name').scrollIntoView({block:'start'});}
- for(const [k,[name,glyph,summary]] of Object.entries(roles)){const b=make('button');b.type='button';b.dataset.cwRole=k;b.setAttribute('aria-pressed','false');const t=make('span',name,'cw-agent-title');b.append(icon(glyph),t,make('span',summary,'cw-agent-copy'));b.onclick=()=>choose(k);E('cw-agents').append(b);}
+ for(const [k,[name,glyph]] of Object.entries(roles)){const b=make('button');b.type='button';b.dataset.cwRole=k;b.setAttribute('aria-pressed','false');const t=make('span',name,'cw-agent-title');b.append(icon(glyph),t);b.onclick=()=>choose(k);E('cw-agents').append(b);}
  for(const [name,glyph,id] of steps){const b=make('button',undefined,'cw-step');b.type='button';b.dataset.cwField=id;const t=make('span',undefined,'cw-step-title');t.append(icon(glyph),make('span',name));b.append(t,make('small','待输入'));b.onclick=()=>goField(id);E('cw-pipeline').append(b);}
  function render(){
   if(root.hidden)return;if(lastProject!==project){lastProject=project;selected='character';setView('flow');setSide('details');}
@@ -57,13 +57,13 @@
    const l=make('label',undefined,'cw-context-pick'),b=make('input');b.type='checkbox';b.dataset.cwContext=key;b.checked=!!(extraCtx.get(project)||{})[key];
    b.onchange=()=>{extraCtx.set(project,{...(extraCtx.get(project)||{}),[key]:b.checked});schedule();};l.append(b,document.createTextNode('附上'+title),make('span',text.length.toLocaleString()+' 字符'));ctx.append(l);}
   if(document.activeElement!==E('cw-instructions'))E('cw-instructions').value=d.notes[selected]||'';
-  E('cw-snippet').textContent=rec?rec.text.slice(0,115)+(rec.text.length>115?'…':''):'尚无输出。运行后可审阅全文，再决定是否采纳。';
+  E('cw-snippet').textContent=rec?rec.text.slice(0,115)+(rec.text.length>115?'…':''):'暂无输出';
   E('cw-output-text').textContent=rec?.text||'尚无输出文档。';
   E('cw-download').disabled=!rec;E('cw-apply').disabled=!rec||rec.applied||!!activity;E('cw-run').disabled=!!activity;
   E('cw-run').textContent=status(selected)==='active'?'运行中…':rec?'重新运行':'运行此角色';
   E('cw-apply').textContent=rec?.applied?'已采纳':selected==='planner'?'采纳为大纲':selected==='audio_script'?'送入文稿台':'采纳到审稿意见';
   E('cw-model').textContent='模型：'+(value('model-'+info[4])||'服务端默认')+' · 单次手动调用';
-  const f=E('cw-filter').value;list(E('cw-log'),d.events.filter(r=>f==='all'||r.kind===f).slice(0,6),f==='all'?'暂无运行记录。运行流水线或单个智能体后，结果会保存在项目中。':'这一分类暂无记录。');
+  const f=E('cw-filter').value;list(E('cw-log'),d.events.filter(r=>f==='all'||r.kind===f).slice(0,6),f==='all'?'暂无运行记录':'暂无记录');
   list(E('cw-history'),d.events.filter(r=>r.role===selected).slice(0,12),'该角色还没有运行记录。');
  }
  function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render();});}
@@ -83,10 +83,10 @@
  // snapshots the disclosed context once and sends at most two requests at a time.
  const launch=make('button','并行协作');launch.id='cw-batch-open';launch.type='button';launch.setAttribute('aria-haspopup','dialog');E('cw-agents').previousElementSibling.append(launch);
  const dialog=make('dialog',undefined,'cw-batch-dialog');dialog.id='cw-batch-dialog';dialog.setAttribute('aria-labelledby','cw-batch-title');
- const heading=make('h3','并行协作');heading.id='cw-batch-title';const description=make('p','勾选需要的角色。每个角色调用模型一次，最多两项同时运行；新结果只进入待审区。','cw-subtle');
+ const heading=make('h3','并行协作');heading.id='cw-batch-title';const description=make('p','选择角色（最多同时运行两项）','cw-subtle');
  const group=make('fieldset');group.append(make('legend','参与角色'));const picks=[];
  for(const [key,info] of Object.entries(roles)){const box=make('input');box.type='checkbox';box.value=key;box.checked=key==='character'||key==='continuity';picks.push(box);const l=make('label');l.append(box,icon(info[1]),document.createTextNode(info[0]));group.append(l);}
- const summary=make('p',undefined,'cw-subtle'), modelNotice=make('p','使用已配置的写作服务。远程调用可能收费。已有角色输出将由新结果替换。','cw-subtle');summary.id='cw-batch-summary';
+ const summary=make('p',undefined,'cw-subtle'), modelNotice=make('p','会替换已有结果。远程调用可能收费。','cw-subtle');summary.id='cw-batch-summary';
  const foot=make('div',undefined,'cw-batch-foot'),cancel=make('button','取消'),start=make('button','开始并行协作','cw-primary');start.id='cw-batch-start';cancel.type=start.type='button';foot.append(cancel,start);dialog.append(heading,description,group,summary,modelNotice,foot);document.body.append(dialog);
  function values(){return picks.filter(b=>b.checked).map(b=>b.value);}
  function updateBatch(){const keys=values(),c=context();start.disabled=!keys.length;summary.textContent='本次 '+keys.length+' 次模型调用 · 输入：'+[c.synopsis&&'创作目标',c.outline&&'大纲',c.draft&&c.source,c.world&&'世界观档案',c.people&&'人物设定'].filter(Boolean).join('、');}

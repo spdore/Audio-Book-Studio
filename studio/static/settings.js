@@ -23,12 +23,12 @@
     saved=state; base.value=state.base_url||''; model.value=state.model||'';key.value='';
     config.writing=state.ready;
     id('provider-state').textContent=state.ready?'写作模型已配置':'未配置写作模型';
-    id('model-source').textContent= state.source==='local'?'当前使用：本机保存的设置。':state.source==='environment'?'当前使用：启动环境变量。若改用界面设置，请重新输入远程服务密钥。':'尚未配置写作模型。导入、编辑、离线配音仍可使用。';
+    id('model-source').textContent= state.source==='local'?'配置来源：本机':state.source==='environment'?'配置来源：启动环境变量':'未配置';
     id('model-route').textContent=state.base_url||'尚未设置';
     if(id('author-result-state')?.closest('dialog')?.open){
       id('author-model-link').hidden=state.ready;
       id('author-generate').disabled=!state.ready||!id('source-text').value.trim();
-      if(state.ready) id('author-result-state').textContent='模型已配置。点击生成后才会向服务发送正文。';
+      if(state.ready) id('author-result-state').textContent='';
     }
     controls();
   }
@@ -51,9 +51,9 @@
   for(const f of [base,model,key])f.addEventListener('input',()=>{controls();msg('修改后先保存，再测试连接。');});
   form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity()||save.disabled)return;action(async()=>{
     const data={base_url:base.value.trim(),model:model.value.trim()};if(key.value)data.api_key=key.value;
-    populate(await request('',data));msg('已保存，尚未测试。保存没有调用模型。');
+    populate(await request('',data));msg('已保存 · 未测试');
   });});
-  test.onclick=()=>action(async()=>{msg('正在测试已保存的配置…');await request('/test',{});msg('连接成功：模型返回了有效响应。没有发送任何文稿。');});
+  test.onclick=()=>action(async()=>{msg('正在测试已保存的配置…');await request('/test',{});msg('连接成功');});
   reset.onclick=()=>{if(!confirm('移除本机保存的地址、模型与密钥，并恢复使用启动环境变量？不会删除项目。'))return;
     action(async()=>{populate(await request('',{reset:true}));msg('已移除本机设置。');});};
   window.absModelSettings={open};
