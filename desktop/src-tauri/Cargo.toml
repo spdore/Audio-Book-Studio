@@ -1,0 +1,19 @@
+[package]
+name = "audiobook-studio-desktop"
+version = "1.1.0"
+edition = "2021"
+description = "Native desktop host for the local-first Audiobook Studio"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2.9", features = [] }
+fs2 = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

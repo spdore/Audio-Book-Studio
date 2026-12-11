@@ -486,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/media/(cache|exports)/([a-f0-9]{32,64}\.(?:m4b|wav|mp3))", path)
             if match:
                 return self.file(s.data / match[1] / match[2], download=match[1] == "exports")
-            if path in {"/static/studio-ui-sans.woff2", "/static/OFL-NotoSansSC.txt"}:
+            if path in {"/static/studio-ui-sans.woff2", "/static/OFL-NotoSansSC.txt", "/static/LICENSE-HarmonyOS.txt"}:
                 return self.file(STATIC / path.rsplit("/", 1)[1])
             name = "index.html" if path == "/" else path.removeprefix("/static/").lstrip("/")
             if re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:html|js|css|svg|ico)", name):

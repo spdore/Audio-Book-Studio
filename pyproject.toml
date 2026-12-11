@@ -16,6 +16,7 @@ qwen3 = ["qwen-tts==0.1.1"]
 
 [project.scripts]
 audiobook-studio = "studio.server:main"
+audiobook-desktop-engine = "studio.desktop_engine:main"
 
 [tool.setuptools]
 packages = ["studio"]

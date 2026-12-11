@@ -44,7 +44,11 @@ flowchart TD
 
 见 [专业工作台验收记录](docs/QA-PRO.md)。界面运行在本机浏览器中，不是原生 macOS 安装包。窄屏验收不等于物理手机播放器验收。
 
-## 启动
+## macOS 与 Windows 桌面版
+
+[桌面构建与验证](desktop/README.md)。Tauri 提供原生应用窗口，界面在系统 WebView 中呈现；窗口负责启动和关闭自带的本机工作引擎，不会打开默认浏览器。已有工程可先保存或导出 JSON，再在桌面版打开。Qwen 权重仍单独下载，不放进 GitHub 或安装包。
+
+## 浏览器开发模式（保留）
 
 需要 Python 3.11+。音频导出需要 `ffmpeg` 和 `ffprobe` 在 PATH 内。macOS 可先用系统自带 `say`；其他系统可安装 eSpeak NG，或使用包含 Flite 滤镜的 FFmpeg（Flite 只作为英语离线声线）。
 

@@ -153,3 +153,16 @@ html[lang=en] .sound-studio .sound-line .sound-role{overflow:hidden;text-overflo
   .rail .window-nav>button>span{min-width:0;overflow-wrap:anywhere}
   html[lang=en] #studio-search>span{display:none}
 }
+
+/* The real desktop title bar replaces the web preview's decorative window. */
+html[data-native-window=true] .traffic-lights{display:none!important}
+@media(min-width:1180px){
+ html[data-native-window=true] body{--outside-top:0px;--outside-bottom:0px;--outside-side:0px}
+ html[data-native-window=true] .studio-window{
+   max-width:none;width:100%;height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none;
+ }
+ html[data-native-window=true] .top,html[data-native-window=true] .frame,
+ html[data-native-window=true] .rail{border-radius:0}
+}
+
+#font-license-terms{max-height:min(32vh,250px);margin:6px 0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;border:1px solid var(--rule);border-radius:7px;padding:10px}

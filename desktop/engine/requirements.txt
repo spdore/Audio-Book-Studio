@@ -1,0 +1,9 @@
+# Build tools only. Model runtime/weights and FFmpeg do not belong here.
+PyInstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+packaging==26.4
+altgraph==0.17.5
+setuptools==84.2.1
+pefile==2023.2.7 ; sys_platform == "win32"
+pywin32-ctypes==0.2.3 ; sys_platform == "win32"
+macholib==1.16.4 ; sys_platform == "darwin"

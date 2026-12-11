@@ -1,0 +1,22 @@
+# Native build outputs, never source-controlled.
+src-tauri/binaries/*
+src-tauri/target/
+src-tauri/gen/
+target/
+build/
+dist/
+*.dmg
+*.msi
+*.exe
+*.app/
+*.app.tar.gz
+# Optional local tools and voice runtimes belong outside the repository.
+.venv*/
+runtime/
+models/
+checkpoints/
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.onnx

@@ -267,6 +267,22 @@
     button.closest('details')?.removeAttribute('open');if(dialog.open)return;
     select.value=window.studioLocale.preference;font.value=window.studioLocale.font;state.textContent='';dialog.showModal();select.focus();
   });
+  if(document.documentElement.dataset.nativeWindow==='true'){
+    const link=document.getElementById('font-license-link'),terms=document.getElementById('font-license-terms');
+    link.href='/static/OFL-NotoSansSC.txt';link.removeAttribute('target');
+    link.addEventListener('click',async e=>{
+      e.preventDefault();
+      terms.hidden=false;terms.textContent=t('正在读取本机字体许可…','Loading local font licenses…');
+      try{
+        const read=async url=>{const r=await fetch(url);if(!r.ok)throw Error(String(r.status));return r.text();};
+        const [noto,harmony]=await Promise.all([
+          read('/static/OFL-NotoSansSC.txt'),read('/static/LICENSE-HarmonyOS.txt')
+        ]);
+        terms.textContent='Google Noto Sans SC\n\n'+noto+'\n\nHarmonyOS Sans\n\n'+harmony;
+      }catch{terms.textContent=t('无法读取本机字体许可。','Could not read the local font licenses.');}
+      terms.focus({preventScroll:true});
+    });
+  }
   document.getElementById('locale-form').addEventListener('submit',e=>{
     e.preventDefault();
     if(select.value===window.studioLocale.preference && font.value===window.studioLocale.font){dialog.close();return;}

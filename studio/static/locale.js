@@ -5,6 +5,8 @@
   const fonts = ['harmony','noto'];
   const choices = ['system','zh-CN','en'];
   const params = new URL(location.href).searchParams;
+  // Presentation only; this marker grants no desktop capabilities.
+  if(params.get('native')==='1')document.documentElement.dataset.nativeWindow='true';
   const fromUrl = params.get('uiLang');
   let font = params.get('uiFont');
   if (!fonts.includes(font)) { try { font=localStorage.getItem(fontKey); } catch {} }
